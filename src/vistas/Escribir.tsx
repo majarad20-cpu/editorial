@@ -3,6 +3,7 @@ import type { PropsVista } from '../App'
 import { contarPalabras } from '../compilar'
 import { Editor } from '../editor/Editor'
 import { Boveda } from './Boveda'
+import { Leyes } from './Leyes'
 import { Materiales } from './Materiales'
 import { nuevoId, type Capitulo, type Zona } from '../tipos'
 
@@ -12,7 +13,7 @@ const ZONAS: Record<Zona, string> = { preliminar: 'Antes del texto', cuerpo: 'Ca
 
 export function Escribir(p: PropsVista) {
   const { libro, cambiar, avisar } = p
-  const [panel, setPanel] = useState<'' | 'boveda' | 'materiales'>('')
+  const [panel, setPanel] = useState<'' | 'boveda' | 'materiales' | 'leyes'>('')
   const [insertar, setInsertar] = useState<(html: string) => void>()
   const alListo = useCallback((f?: (html: string) => void) => setInsertar(() => f), [])
   const [sel, setSel] = useState(() => capituloAbierto.get(libro.id) ?? '')
@@ -56,16 +57,18 @@ export function Escribir(p: PropsVista) {
               <button className="b-texto" disabled={deZona(cap.zona).at(-1)!.id === cap.id} onClick={() => mover(cap.id, 1)}>Bajar</button>
               {panel !== 'boveda' && <button className="b-texto" onClick={() => setPanel('boveda')}>Bóveda</button>}
               {panel !== 'materiales' && <button className="b-texto" onClick={() => setPanel('materiales')}>Materiales</button>}
+              {panel !== 'leyes' && <button className="b-texto" onClick={() => setPanel('leyes')}>Leyes</button>}
               {borrando === cap.id
                 ? <button className="b peligro" onBlur={() => setBorrando('')} autoFocus onClick={() => { cambiar((l) => ({ ...l, capitulos: l.capitulos.filter((c) => c.id !== cap.id) })); setBorrando('') }}>Confirmar: eliminar</button>
                 : <button className="b-texto" onClick={() => setBorrando(cap.id)}>Eliminar</button>}
             </div>
           </div>
-          <Editor key={cap.id} capitulo={cap} tipo={libro.tipo} alCambiar={(html) => poner(cap.id, { html })} alFallar={avisar} alListo={alListo} />
+          <Editor key={cap.id} capitulo={cap} tipo={libro.tipo} alCambiar={(html) => poner(cap.id, { html })} avisar={avisar} alListo={alListo} />
         </main>
       ) : <p className="cargando">Agrega un capítulo para empezar a escribir.</p>}
       {panel === 'boveda' && <Boveda {...p} insertar={insertar} cerrar={() => setPanel('')} />}
       {panel === 'materiales' && <Materiales {...p} insertar={insertar} abrir={elegir} cerrar={() => setPanel('')} />}
+      {panel === 'leyes' && <Leyes capitulo={cap} cerrar={() => setPanel('')} />}
     </div>
   )
 }

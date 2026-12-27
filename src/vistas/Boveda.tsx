@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PropsVista } from '../App'
 import { abrirNota, baseLegal, buscarNotas, comprobar, conCita, textoCita, type NotaBoveda, type NotaLista } from '../boveda'
+import { citaDe, urlAtlas } from '../leyes'
 import { fecha, muestra, useTarea } from './comunes'
 
 /** Busca en la bóveda e inserta texto con su artículo. Todo lo insertado se puede editar después. */
@@ -72,7 +73,7 @@ function Ficha({ nota, poner }: { nota: NotaBoveda; poner: (html: string, cita?:
       {nota.dudas > 0 && <p className="descuadra">Tiene {nota.dudas} {nota.dudas === 1 ? 'punto marcado' : 'puntos marcados'} por verificar.</p>}
       <dl>
         <dt>Vigencia</dt><dd>{nota.vigencia || 'La nota no la indica'}</dd>
-        {nota.articulos.length > 0 && <><dt>Artículos</dt><dd>{nota.articulos.join(' · ')}</dd></>}
+        {nota.articulos.length > 0 && <><dt>Artículos</dt><dd>{nota.articulos.map((a, i) => { const c = citaDe(a); return <span className="seguido" key={i}>{i > 0 && ' · '}{c ? <a href={urlAtlas(c)} target="_blank" rel="noopener" title="Abrir en Atlas">{a}</a> : a}</span> })}</dd></>}
         {nota.fuentes.length > 0 && <><dt>Fuentes</dt><dd>{nota.fuentes.map((f, i) => <span key={i}>{f}</span>)}</dd></>}
       </dl>
       <div className="acciones">

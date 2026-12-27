@@ -2,27 +2,38 @@ import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
 import { closeHistory } from '@tiptap/pm/history'
 import { useEffect, useRef } from 'react'
 import { RECUADROS, type TipoRecuadro } from '../compilar'
+import { citaLiteral } from '../boveda'
+import { textoDeAtlas } from '../leyes'
 import type { Capitulo, TipoLibro } from '../tipos'
 import { extensiones, insertarImagen } from './extensiones'
 
-export function Editor({ capitulo, tipo, alCambiar, alFallar, alListo }: { capitulo: Capitulo; tipo: TipoLibro; alCambiar: (html: string) => void; alFallar: (m: string) => void; alListo: (poner?: (html: string) => void) => void }) {
+export function Editor({ capitulo, tipo, alCambiar, avisar, alListo }: { capitulo: Capitulo; tipo: TipoLibro; alCambiar: (html: string) => void; avisar: (m: string) => void; alListo: (poner?: (html: string) => void) => void }) {
   const cambiar = useRef(alCambiar)
   cambiar.current = alCambiar
+  const ponerBloques = useRef<(html: string) => void>(() => {})
   const archivo = useRef<HTMLInputElement>(null)
   const ed = useEditor({
     extensions: extensiones, content: capitulo.html,
-    editorProps: { attributes: { 'aria-label': 'Texto del capítulo', lang: 'es', spellcheck: 'true' } },
+    editorProps: { attributes: { 'aria-label': 'Texto del capítulo', lang: 'es', spellcheck: 'true' },
+      handlePaste: (_, e) => {
+        const ley = textoDeAtlas(e.clipboardData?.getData('text/plain') ?? '')
+        if (!ley) return false
+        ponerBloques.current(citaLiteral(ley))
+        avisar(`Texto de la ley insertado como cita, con su fuente al pie: ${ley.cita}.`)
+        return true
+      } },
     onUpdate: ({ editor }) => cambiar.current(editor.getHTML()),
   }, [capitulo.id])
   useEffect(() => {
-    // Lo que viene de la bóveda entra como bloques completos, después del párrafo donde está el cursor.
-    alListo((html) => {
+    // Lo que viene de la bóveda, de Cuadernos o de Atlas entra como bloques completos, después del párrafo donde está el cursor.
+    ponerBloques.current = (html) => {
       ed.view.dispatch(closeHistory(ed.state.tr)) // cada inserción se deshace por separado
       const { $from } = ed.state.selection, bloque = $from.depth ? $from.node(1) : null
       const vacio = bloque?.type.name === 'paragraph' && !bloque.content.size
       const en = bloque ? (vacio ? { from: $from.before(1), to: $from.after(1) } : $from.after(1)) : ed.state.selection.to
       ed.chain().focus().insertContentAt(en, html).scrollIntoView().run()
-    })
+    }
+    alListo((html) => ponerBloques.current(html))
     return () => alListo(undefined)
   }, [ed, alListo])
   const s = useEditorState({
@@ -66,7 +77,7 @@ export function Editor({ capitulo, tipo, alCambiar, alFallar, alListo }: { capit
           <option value="">{s.recuadro ? 'Sacar del recuadro' : 'Recuadro…'}</option>
           {(Object.keys(RECUADROS) as TipoRecuadro[]).map((k) => <option key={k} value={k}>{RECUADROS[k]}</option>)}
         </select>
-        <input ref={archivo} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) insertarImagen(ed, f).catch((x) => alFallar(x.message)); e.target.value = '' }} />
+        <input ref={archivo} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) insertarImagen(ed, f).catch((x) => avisar(x.message)); e.target.value = '' }} />
       </div>
       {s.tabla && (
         <div className="barra barra-tabla" role="toolbar" aria-label="Tabla">

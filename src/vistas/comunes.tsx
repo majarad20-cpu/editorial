@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { leerAsiento, tablaAsiento } from '../asiento'
 import { aDom } from '../compilar'
+import { enlazarLeyes } from '../leyes'
 import { dibujarFrente } from '../portada'
 import type { Resumen } from '../datos'
 
@@ -40,10 +41,11 @@ export function Tapa({ libro, ancho }: { libro: Resumen; ancho: number }) {
   return <canvas ref={ref} className="tapa" width={ancho * 2} height={ancho * 3} role="img" aria-label={`Portada de ${libro.titulo}`} />
 }
 
-/** Vista previa de un trozo de libro, ya limpio, con sus asientos dibujados. */
+/** Vista previa de un trozo de libro, ya limpio, con sus asientos dibujados y sus artículos enlazados a Atlas. */
 export const muestra = (html: string) => {
   const d = aDom(html)
   d.querySelectorAll('[data-asiento]').forEach((e) => e.replaceWith(tablaAsiento(leerAsiento(e.getAttribute('data-asiento')), d.ownerDocument)))
+  enlazarLeyes(d)
   return d.innerHTML
 }
 export const fecha = (iso: string) => (iso ? new Date(iso).toLocaleDateString('es-CL') : '')

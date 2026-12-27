@@ -260,3 +260,10 @@ export function baseLegal(n: NotaBoveda): string {
   d.append(caja)
   return d.innerHTML
 }
+/** El texto literal de un artículo, como cita, con la ley y la versión en su nota al pie. */
+export function citaLiteral({ cita, version, parrafos }: { cita: string; version: string; parrafos: string[] }): string {
+  const d = aDom(''), q = d.ownerDocument.createElement('blockquote')
+  for (const t of parrafos) { const p = d.ownerDocument.createElement('p'); p.textContent = t; q.append(p) }
+  d.append(q)
+  return conCita(d.innerHTML, `${cita}. Texto de la Biblioteca del Congreso Nacional, versión ${version}`)
+}

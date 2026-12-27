@@ -26,3 +26,5 @@ El artefacto necesita declarar `db`, `user`, `assets`, `downloads`, `ui` (`claim
 La bóveda (`src/boveda.ts`) se lee desde la carpeta «MATRIZ DE NOTAS» de Google Drive y nunca se modifica. Al insertar, se citan solo los artículos que el texto nombra; el libro recuerda qué notas usó para avisar si cambian.
 
 Los materiales de Cuadernos (`src/materiales.ts`) llegan por la carpeta «Cuadernos - materiales para Editorial» de Google Drive: un archivo HTML por publicación o material, con una ficha en la etiqueta `cuadernos-editorial`. Cada `h1` es un capítulo. Editorial solo los lee; `src/drive.ts` reúne esa lectura.
+
+Las citas de leyes (`src/leyes.ts`) se reconocen en el texto y abren su artículo en el artefacto Atlas (`#lir-31`). El panel «Leyes» lista las del capítulo; los enlaces nunca pasan al libro. Lo que se copia en Atlas con «Copiar texto» se pega como cita con su fuente al pie. `LEYES` guarda qué artículos existen: hay que rehacer esa lista si Atlas suma normas o artículos. `enlazarLeyes` va copiada también dentro de Cuadernos y Enfoque.
