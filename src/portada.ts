@@ -50,7 +50,7 @@ function cinta(ctx: Ctx, l: Resumen, W: number, H: number, sang: number) {
   const letra = (t: number) => `${PESO[p.fuente] ?? '700'} ${t}px "${p.fuente}"`, inter = p.fuente === 'Anton' ? 1.14 : 0.97
   ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = p.tinta
   if (l.autor) { ctx.font = `700 ${W * 0.034}px "${chica}"`; ctx.fillText(l.autor, m, m + W * 0.028) }
-  const arriba = l.autor ? H * 0.1 : H * 0.065
+  const arriba = l.autor ? H * 0.125 : H * 0.065
   const { t, ls } = ajustar(ctx, (l.titulo || ' ').toLocaleUpperCase('es'), letra, W - 2 * m, H * 0.36, W * 0.2, inter)
   ctx.font = letra(t)
   ls.forEach((x, i) => ctx.fillText(x, m - t * 0.03, arriba + t * 0.76 + i * t * inter))
