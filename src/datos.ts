@@ -1,17 +1,23 @@
 import { createStore, del, get, set, values } from 'idb-keyval'
 import { enClaude, explicar, usar, type Coleccion } from './claude'
+import { olvidarAqui, type Lectura } from './lectura'
 import { crearLibro } from './plantillas'
 import { nuevoId, type Capitulo, type Libro } from './tipos'
 
 /** Lo que muestra la biblioteca: el libro sin el texto de sus capítulos. */
 export type Resumen = Omit<Libro, 'capitulos'>
 type Ficha = Resumen & { capitulos: (Omit<Capitulo, 'html'> & { partes: number })[]; imagenes: string[] }
-interface Almacen { nube: boolean; listar(): Promise<Resumen[]>; leer(id: string): Promise<Libro | undefined>; guardar(l: Libro): Promise<void>; borrar(id: string): Promise<void> }
+interface Almacen { nube: boolean; listar(): Promise<Resumen[]>; leer(id: string): Promise<Libro | undefined>; guardar(l: Libro): Promise<void>; borrar(id: string): Promise<void>; leerPunto(id: string): Promise<Lectura | undefined>; guardarPunto(id: string, p: Lectura): Promise<void> }
 
 // ── Navegador ──────────────────────────────────────────────────────────────
 function almacenLocal(): Almacen {
   const s = createStore('editorial', 'libros')
-  return { nube: false, listar: () => values<Libro>(s), leer: (id) => get<Libro>(id, s), guardar: (l) => set(l.id, l, s), borrar: (id) => del(id, s) }
+  const puntos = createStore('editorial-lectura', 'puntos')
+  return {
+    nube: false, listar: () => values<Libro>(s), leer: (id) => get<Libro>(id, s), guardar: (l) => set(l.id, l, s),
+    borrar: async (id) => { await del(id, s); await del(id, puntos) },
+    leerPunto: (id) => get<Lectura>(id, puntos), guardarPunto: (id, p) => set(id, p, puntos),
+  }
 }
 
 // ── Cuenta de Claude ───────────────────────────────────────────────────────
@@ -55,6 +61,7 @@ export function almacenNube(raiz: Coleccion, assets: { upload(b: Blob): Promise<
     return r.docs.map((d) => structuredClone(d.data()) as unknown as Ficha).filter((f) => f?.id && Array.isArray(f.capitulos))
   }
   const clave = (l: string, c: string) => `${l}/${c}`
+  const punto = (id: string) => raiz.doc(id).collection('lectura').doc('punto')
 
   return {
     nube: true,
@@ -103,9 +110,13 @@ export function almacenNube(raiz: Coleccion, assets: { upload(b: Blob): Promise<
       base.set(l.id, l.modificado)
       for (const s of sobrantes) await textos.doc(s).delete() // al final: un corte a medias no pierde texto
     },
+    // Aparte del libro: leer no cuenta como editar ni choca con otra ventana abierta.
+    async leerPunto(id) { return (await punto(id).get()).data() as unknown as Lectura | undefined },
+    async guardarPunto(id, p) { await punto(id).set({ ...p }) },
     async borrar(id) {
       const todas = await fichas(), f = todas.find((x) => x.id === id)
       await raiz.doc(id).delete()
+      await punto(id).delete()
       base.delete(id)
       for (const c of f?.capitulos ?? []) for (let i = 0; i < c.partes; i++) await raiz.doc(id).collection('textos').doc(`${c.id}-${i}`).delete()
       const enUso = new Set(todas.filter((x) => x.id !== id).flatMap((x) => x.imagenes ?? []))
@@ -132,7 +143,9 @@ const enCola = <T,>(f: () => Promise<T>): Promise<T> => {
 }
 export const guardarLibro = (l: Libro) => enCola(async () => (await almacen()).guardar(l))
 export const leerLibro = (id: string) => enCola(async () => (await almacen()).leer(id))
-export const borrarLibro = (id: string) => enCola(async () => (await almacen()).borrar(id))
+export const borrarLibro = (id: string) => enCola(async () => { await (await almacen()).borrar(id); olvidarAqui(id) })
+export const leerPunto = (id: string) => enCola(async () => (await almacen()).leerPunto(id))
+export const guardarPunto = (id: string, p: Lectura) => enCola(async () => (await almacen()).guardarPunto(id, p))
 export const todosLosLibros = () => enCola(async () => (await (await almacen()).listar()).sort((a, b) => b.modificado - a.modificado))
 
 /** Deja las imágenes dentro del libro, para exportarlo o respaldarlo sin depender del artefacto. */

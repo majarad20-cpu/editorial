@@ -67,6 +67,7 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
               <a href={ruta(l.id)}><Tapa libro={l} ancho={190} /><strong>{l.titulo}</strong></a>
               <p>{l.autor || 'Sin autor'}<br />{l.estado}</p>
               <div className="acciones">
+                <a className="b-texto" href={ruta(l.id, 'leer')} aria-label={`Leer ${l.titulo}`}>Leer</a>
                 <button className="b-texto" onClick={() => respaldar([l.id], `${nombreArchivo(l.titulo)}.respaldo.json`)}>Respaldar</button>
                 <button className="b-texto" onClick={() => { setBorrar(l); confirma.current?.showModal() }}>Eliminar</button>
               </div>

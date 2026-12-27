@@ -6,6 +6,7 @@ import { Autor } from './vistas/Autor'
 import { Biblioteca } from './vistas/Biblioteca'
 import { DisenoVista } from './vistas/Diseno'
 import { Escribir } from './vistas/Escribir'
+import { Lector } from './vistas/Lector'
 import { Ficha } from './vistas/Ficha'
 import { PortadaVista } from './vistas/Portada'
 import { Publicar } from './vistas/Publicar'
@@ -17,9 +18,9 @@ export interface PropsVista { libro: Libro; cambiar: (c: (l: Libro) => Libro) =>
 const leerRuta = () => {
   // El visor de artefactos solo admite anclas simples, sin barras.
   const [, id = '', p = ''] = /^#libro-(\w+)-(\w+)$/.exec(location.hash) ?? []
-  return { id, pestana: (p in PESTANAS ? p : 'escribir') as Pestana }
+  return { id, leer: p === 'leer', pestana: (p in PESTANAS ? p : 'escribir') as Pestana }
 }
-export const ruta = (id: string, p: Pestana = 'escribir') => `#libro-${id}-${p}`
+export const ruta = (id: string, p: Pestana | 'leer' = 'escribir') => `#libro-${id}-${p}`
 export const irA = (id: string, p: Pestana = 'escribir') => { location.hash = ruta(id, p) }
 
 export function App() {
@@ -29,7 +30,7 @@ export function App() {
   useEffect(() => { if (!mensaje) return; const t = setTimeout(() => setMensaje(''), 7000); return () => clearTimeout(t) }, [mensaje])
   return (
     <>
-      {donde.id ? <Mesa key={donde.id} id={donde.id} pestana={donde.pestana} avisar={setMensaje} /> : <Biblioteca avisar={setMensaje} />}
+      {donde.id && donde.leer ? <Lector key={`leer-${donde.id}`} id={donde.id} avisar={setMensaje} /> : donde.id ? <Mesa key={donde.id} id={donde.id} pestana={donde.pestana} avisar={setMensaje} /> : <Biblioteca avisar={setMensaje} />}
       <div className="aviso-flotante" role="status">{mensaje && <p>{mensaje} <button className="b-texto" onClick={() => setMensaje('')}>Cerrar</button></p>}</div>
     </>
   )
@@ -80,7 +81,7 @@ function Mesa({ id, pestana, avisar }: { id: string; pestana: Pestana; avisar: (
   return (
     <div className="mesa">
       <header className="cabecera">
-        <div className="acciones"><BotonApps /><a href="#biblioteca" className="volver">Biblioteca</a></div>
+        <div className="acciones"><BotonApps /><a href="#biblioteca" className="volver">Biblioteca</a><a href={ruta(id, 'leer')} className="volver">Leer</a></div>
         <h1>{libro.titulo}</h1>
         <span className={`guardado ${estado}`} role="status">{{ guardado: 'Guardado', guardando: 'Guardando…', error: 'Sin guardar' }[estado]}</span>
         {createElement('claude-share')}

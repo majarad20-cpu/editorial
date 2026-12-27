@@ -191,3 +191,34 @@ input.titulo-cap:focus-visible { outline: 0; box-shadow: 0 2px var(--cian); }
   input:not([type=checkbox], [type=color], [type=file]), select, textarea { font-size: 16px; }
 }
 @media (max-width: 860px) { .estante { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 18px; } .vacia { padding: 30px 20px; } }
+
+/* Lector */
+.estante a.b-texto { display: inline; color: var(--cian); text-decoration: none; }
+.lector { height: 100dvh; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--mesa); }
+.lector ~ .aviso-flotante { bottom: 66px; }
+.lector > header { background: var(--panel); border-bottom: 1px solid var(--linea); display: flex; align-items: center; gap: 8px 18px; padding: 8px 16px; }
+.lector h1 { font-size: 16px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modos { display: flex; border: 1px solid #8b98a3; border-radius: 4px; overflow: hidden; flex: none; }
+.modos button { border: 0; background: none; padding: 6px 14px; font-weight: 600; } .modos button[aria-pressed=true] { background: var(--tinta); color: #fff; }
+.modos button:focus-visible { outline-offset: -4px; }
+.herramientas { display: flex; align-items: center; gap: 2px; }
+.herramientas :is(button, a) { background: none; border: 0; border-radius: 4px; padding: 6px 10px; min-height: 34px; font-size: 14px; font-weight: 600; color: inherit; text-decoration: none; white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+.herramientas a { display: inline-flex; align-items: center; }
+.herramientas :is(button, a):hover:not(:disabled) { background: var(--suave); } .herramientas :is([aria-expanded=true], [aria-pressed=true]) { background: #d9eef3; color: #00566a; }
+.herramientas i { width: 1px; height: 18px; background: var(--linea); margin: 0 5px; flex: none; }
+.lector-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; position: relative; } .lector-cuerpo.con-panel { grid-template-columns: 320px minmax(0, 1fr); }
+.lector main { position: relative; min-width: 0; min-height: 0; } .lector iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; } .lector .escondido { visibility: hidden; }
+.lectura-texto { position: absolute; inset: 0; overflow-y: auto; background: #fff; } .lectura-texto:focus-visible { outline-offset: -3px; }
+.lector aside { background: var(--panel); border-right: 1px solid var(--linea); overflow-y: auto; padding: 16px; display: grid; gap: 12px; align-content: start; }
+.lector aside h2 { font-size: 17px; } .lector aside ol { list-style: none; margin: 0; padding: 0; } .lector aside form button { flex: none; }
+.lector aside li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; text-align: left; background: none; border: 0; border-radius: 4px; padding: 8px 10px; line-height: 1.35; }
+.lector aside li button:hover { background: var(--suave); } .lector aside li button[aria-current] { background: var(--suave); font-weight: 600; box-shadow: inset 3px 0 var(--magenta); }
+.lector aside small { color: var(--gris); font-size: 13px; font-variant-numeric: tabular-nums; } .lector aside .hallados button { display: grid; gap: 2px; font-weight: 400; border-radius: 0; border-bottom: 1px solid var(--linea); } .lector mark { background: #ffe58a; color: inherit; }
+.lector > footer { background: var(--panel); border-top: 1px solid var(--linea); padding: 8px 16px; min-height: 52px; display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 14px; }
+.lector footer form { display: flex; gap: 10px; align-items: center; } .lector footer label { white-space: nowrap; }
+.lector footer input:not([type=x]) { width: 66px; padding: 5px 6px; text-align: center; }
+@media (max-width: 1100px) { .lector > header { flex-wrap: wrap; } .herramientas { flex: 1 0 100%; order: 3; overflow-x: auto; } }
+@media (max-width: 860px) {
+  .lector-cuerpo.con-panel { grid-template-columns: minmax(0, 1fr); } .lector aside { position: absolute; inset: 0; z-index: 5; border: 0; }
+  .solo-ancho { display: none; } .herramientas :is(button, a) { padding-inline: 6px; } .herramientas i { margin: 0 2px; } .modos button { padding-inline: 10px; } .lector > header { column-gap: 12px; } .lector > footer { justify-content: space-between; gap: 8px; } .lector > footer > span:only-child { margin: 0 auto; }
+}

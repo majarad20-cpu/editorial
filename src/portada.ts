@@ -180,6 +180,14 @@ export async function dibujarExtendida(l: Resumen, pxPorMm: number): Promise<HTM
 export const aPng = (c: HTMLCanvasElement) =>
   new Promise<Uint8Array>((ok, mal) => c.toBlob(async (b) => (b ? ok(new Uint8Array(await b.arrayBuffer())) : mal(new Error('No se pudo generar la imagen.'))), 'image/png'))
 
+/** Pone la portada delante del interior: es el PDF para leer o enviar, no el de imprenta. */
+export async function pdfConPortada(interior: Uint8Array, l: Resumen): Promise<Uint8Array> {
+  const pdf = await PDFDocument.load(interior, { updateMetadata: false }), { width, height } = pdf.getPage(0).getSize()
+  const img = await pdf.embedPng(await aPng(await dibujarFrente(l, 1600)))
+  pdf.insertPage(0, [width, height]).drawImage(img, { x: 0, y: 0, width, height })
+  return pdf.save()
+}
+
 /** PDF de la tapa abierta a 300 ppp, con caja de corte y de sangrado para la imprenta. */
 export async function pdfPortada(l: Resumen): Promise<Uint8Array> {
   const c = await dibujarExtendida(l, 300 / 25.4)

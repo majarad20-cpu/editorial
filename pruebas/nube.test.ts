@@ -59,6 +59,17 @@ describe('biblioteca en la cuenta de Claude', () => {
     await expect(a.guardar({ ...l, titulo: 'Desde A', modificado: l.modificado + 9 })).rejects.toThrow(/otra ventana/)
     expect((await a.listar())[0].titulo).toBe('Desde B')
   })
+  it('recuerda la lectura sin tocar el libro y la borra con él', async () => {
+    const a = abrir(), l = libroEjemplo()
+    await a.guardar(l)
+    expect(await a.leerPunto(l.id)).toBeUndefined()
+    await a.guardarPunto(l.id, { seccion: 'cap-x', avance: 0.5, modo: 'texto' })
+    expect(await abrir().leerPunto(l.id)).toEqual({ seccion: 'cap-x', avance: 0.5, modo: 'texto' })
+    expect(await a.listar()).toHaveLength(1)
+    expect((await a.leer(l.id))!.modificado).toBe(l.modificado)
+    await a.borrar(l.id)
+    expect(datos.size).toBe(0)
+  })
   it('no resucita un libro eliminado en otra ventana', async () => {
     const a = abrir(), b = abrir(), l = libroEjemplo()
     await a.guardar(l); await b.borrar(l.id)

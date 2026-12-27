@@ -13,6 +13,7 @@ npm run build   # deja la app en dist/, lista para publicar como artefacto o en 
 
 - `src/compilar.ts` convierte los capítulos guardados en secciones: limpia el HTML, numera asientos y ejercicios, y arma el solucionario. Lo usan el PDF y el EPUB.
 - `maqueta.html` + `src/maqueta.ts` componen las páginas reales con Paged.js. La app la muestra en un marco y le habla por mensajes.
+- `src/vistas/Lector.tsx` es el lector (`#libro-<id>-leer`): «Páginas» muestra las mismas páginas de la maqueta, de a una o de a dos, y «Texto» (`LecturaTexto.tsx`) el libro corrido con letra ajustable. `src/lectura.ts` guarda el punto de lectura como sección y avance, para que sirva en ambos modos; `src/buscar.ts` busca y marca palabras. El PDF que se descarga aquí lleva la portada delante; el de imprenta sale en Publicar.
 - `src/pdfInterior.ts` pasa esas páginas a PDF leyendo la posición de cada palabra, porque un artefacto no puede imprimir.
 - `src/datos.ts` guarda los libros: textos en la base del artefacto, en trozos, e imágenes en su almacén de archivos. `src/claude.ts` envuelve lo que ofrece el visor.
 - `src/letras/` tiene las letras en TTF (licencia OFL), convertidas desde Fontsource.
