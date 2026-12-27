@@ -3,6 +3,7 @@ import type { PropsVista } from '../App'
 import { contarPalabras } from '../compilar'
 import { Editor } from '../editor/Editor'
 import { Boveda } from './Boveda'
+import { Materiales } from './Materiales'
 import { nuevoId, type Capitulo, type Zona } from '../tipos'
 
 /** Qué capítulo estaba abierto en cada libro, para volver a él al cambiar de pestaña. */
@@ -11,7 +12,7 @@ const ZONAS: Record<Zona, string> = { preliminar: 'Antes del texto', cuerpo: 'Ca
 
 export function Escribir(p: PropsVista) {
   const { libro, cambiar, avisar } = p
-  const [boveda, setBoveda] = useState(false)
+  const [panel, setPanel] = useState<'' | 'boveda' | 'materiales'>('')
   const [insertar, setInsertar] = useState<(html: string) => void>()
   const alListo = useCallback((f?: (html: string) => void) => setInsertar(() => f), [])
   const [sel, setSel] = useState(() => capituloAbierto.get(libro.id) ?? '')
@@ -34,7 +35,7 @@ export function Escribir(p: PropsVista) {
   const deZona = (z: Zona) => libro.capitulos.filter((c) => c.zona === z)
 
   return (
-    <div className={boveda ? 'escribir con-boveda' : 'escribir'}>
+    <div className={panel ? 'escribir con-boveda' : 'escribir'}>
       <aside aria-label="Contenido del libro">
         {(Object.keys(ZONAS) as Zona[]).map((z) => (
           <section key={z}>
@@ -53,7 +54,8 @@ export function Escribir(p: PropsVista) {
               <span>{n(palabras.get(cap.id) ?? 0)}</span>
               <button className="b-texto" disabled={deZona(cap.zona)[0].id === cap.id} onClick={() => mover(cap.id, -1)}>Subir</button>
               <button className="b-texto" disabled={deZona(cap.zona).at(-1)!.id === cap.id} onClick={() => mover(cap.id, 1)}>Bajar</button>
-              {!boveda && <button className="b-texto" onClick={() => setBoveda(true)}>Bóveda</button>}
+              {panel !== 'boveda' && <button className="b-texto" onClick={() => setPanel('boveda')}>Bóveda</button>}
+              {panel !== 'materiales' && <button className="b-texto" onClick={() => setPanel('materiales')}>Materiales</button>}
               {borrando === cap.id
                 ? <button className="b peligro" onBlur={() => setBorrando('')} autoFocus onClick={() => { cambiar((l) => ({ ...l, capitulos: l.capitulos.filter((c) => c.id !== cap.id) })); setBorrando('') }}>Confirmar: eliminar</button>
                 : <button className="b-texto" onClick={() => setBorrando(cap.id)}>Eliminar</button>}
@@ -62,7 +64,8 @@ export function Escribir(p: PropsVista) {
           <Editor key={cap.id} capitulo={cap} tipo={libro.tipo} alCambiar={(html) => poner(cap.id, { html })} alFallar={avisar} alListo={alListo} />
         </main>
       ) : <p className="cargando">Agrega un capítulo para empezar a escribir.</p>}
-      {boveda && <Boveda {...p} insertar={insertar} cerrar={() => setBoveda(false)} />}
+      {panel === 'boveda' && <Boveda {...p} insertar={insertar} cerrar={() => setPanel('')} />}
+      {panel === 'materiales' && <Materiales {...p} insertar={insertar} abrir={elegir} cerrar={() => setPanel('')} />}
     </div>
   )
 }

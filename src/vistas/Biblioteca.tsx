@@ -4,16 +4,19 @@ import { almacen, borrarLibro, crearRespaldo, descargar, guardarLibro, leerRespa
 import { libroEjemplo } from '../ejemplo'
 import { crearLibro, PLANTILLAS } from '../plantillas'
 import type { Libro, TipoLibro } from '../tipos'
+import { aCapitulo, abrirMaterial, anotar } from '../materiales'
 import { importarWord } from '../word'
-import { Tapa } from './comunes'
+import { Tapa, useTarea } from './comunes'
+import { ListaMateriales } from './Materiales'
 
 export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
   const [libros, setLibros] = useState<Resumen[] | null>(null)
   const [borrar, setBorrar] = useState<Resumen | null>(null)
   const [nube, setNube] = useState(false)
   const [fallo, setFallo] = useState('')
-  const [manuscrito, setManuscrito] = useState<Pick<Libro, 'titulo' | 'capitulos'> | null>(null)
-  const nuevo = useRef<HTMLDialogElement>(null), confirma = useRef<HTMLDialogElement>(null)
+  const [manuscrito, setManuscrito] = useState<Partial<Libro> & Pick<Libro, 'titulo' | 'capitulos'> | null>(null)
+  const nuevo = useRef<HTMLDialogElement>(null), confirma = useRef<HTMLDialogElement>(null), cuadernos = useRef<HTMLDialogElement>(null)
+  const [trae, setTrae] = useState(false), traer = useTarea()
   const word = useRef<HTMLInputElement>(null), respaldo = useRef<HTMLInputElement>(null)
   const recargar = () => { setFallo(''); return todosLosLibros().then(setLibros, (e) => setFallo(e.message)) }
   useEffect(() => { recargar(); almacen().then((a) => setNube(a.nube)) }, [])
@@ -43,6 +46,7 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
         <h1>Editorial</h1>
         <div className="acciones">
           <button className="b" onClick={() => word.current?.click()}>Importar Word</button>
+          <button className="b" onClick={() => { setTrae(true); cuadernos.current?.showModal() }}>Traer de Cuadernos</button>
           <button className="b primario" onClick={() => nuevo.current?.showModal()}>Nuevo libro</button>
           {createElement('claude-share')}
         </div>
@@ -84,9 +88,20 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
         <h2 id="t-nuevo">{manuscrito ? '¿Qué tipo de libro es el manuscrito?' : '¿Qué vas a publicar?'}</h2>
         {manuscrito && <p>«{manuscrito.titulo}» trae {manuscrito.capitulos.length} {manuscrito.capitulos.length === 1 ? 'capítulo' : 'capítulos'}.</p>}
         <div className="plantillas">
-          {(Object.keys(PLANTILLAS) as TipoLibro[]).map((t) => <button key={t} onClick={() => { nuevo.current?.close(); crear(crearLibro(t, manuscrito ? { ...manuscrito, estado: 'Recibido' } : {})) }}><strong>{PLANTILLAS[t].nombre}</strong><span>{PLANTILLAS[t].detalle}</span></button>)}
+          {(Object.keys(PLANTILLAS) as TipoLibro[]).map((t) => <button key={t} onClick={() => { nuevo.current?.close(); crear(crearLibro(t, manuscrito ? { estado: 'Recibido', ...manuscrito } : {})) }}><strong>{PLANTILLAS[t].nombre}</strong><span>{PLANTILLAS[t].detalle}</span></button>)}
         </div>
         <p>Si es la obra de otro autor, elige el tipo que corresponda y después completa sus datos y regalías en la pestaña Autor.</p>
+        <form method="dialog"><button className="b">Cancelar</button></form>
+      </dialog>
+      <dialog ref={cuadernos} aria-labelledby="t-cuadernos" className="traer" onClose={() => setTrae(false)}>
+        <h2 id="t-cuadernos">Traer de Cuadernos</h2>
+        <p>Elige lo que será la base de un libro nuevo. Para sumar algo a un libro que ya existe, ábrelo y entra a Materiales.</p>
+        {trae && <ListaMateriales tarea={traer} elegir={(m) => traer.hacer('Abriendo el material…', async (vigente) => {
+          const x = await abrirMaterial(m)
+          if (!vigente() || !cuadernos.current?.open) return
+          setManuscrito({ titulo: x.titulo, subtitulo: x.subtitulo, capitulos: x.partes.map(aCapitulo), materiales: anotar([], x, x.partes), estado: 'En edición' })
+          cuadernos.current.close(); nuevo.current?.showModal()
+        })} />}
         <form method="dialog"><button className="b">Cancelar</button></form>
       </dialog>
       <dialog ref={confirma} aria-labelledby="t-borrar">

@@ -1,4 +1,5 @@
 import type { FuenteBoveda } from './boveda'
+import type { MaterialUsado } from './materiales'
 
 export type TipoLibro = 'tecnico' | 'educativo' | 'literatura'
 export type Zona = 'preliminar' | 'cuerpo' | 'final'
@@ -58,6 +59,7 @@ export interface Libro {
   estado: Estado
   capitulos: Capitulo[]
   fuentes?: FuenteBoveda[]
+  materiales?: MaterialUsado[]
   diseno: Diseno
   portada: Portada
   contrato: Contrato

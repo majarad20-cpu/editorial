@@ -1,33 +1,19 @@
 import { useEffect, useRef, useState } from 'react'
 import type { PropsVista } from '../App'
 import { abrirNota, baseLegal, buscarNotas, comprobar, conCita, textoCita, type NotaBoveda, type NotaLista } from '../boveda'
-import { leerAsiento, tablaAsiento } from '../asiento'
-import { aDom } from '../compilar'
-
-const muestra = (html: string) => {
-  const d = aDom(html)
-  d.querySelectorAll('[data-asiento]').forEach((e) => e.replaceWith(tablaAsiento(leerAsiento(e.getAttribute('data-asiento')), d.ownerDocument)))
-  return d.innerHTML
-}
-const fecha = (iso: string) => (iso ? new Date(iso).toLocaleDateString('es-CL') : '')
+import { fecha, muestra, useTarea } from './comunes'
 
 /** Busca en la bóveda e inserta texto con su artículo. Todo lo insertado se puede editar después. */
 export function Boveda({ libro, cambiar, avisar, insertar, cerrar }: PropsVista & { insertar?: (html: string) => void; cerrar: () => void }) {
   const [q, setQ] = useState(''), [lista, setLista] = useState<NotaLista[] | null>(null), [sigue, setSigue] = useState<string>()
-  const [nota, setNota] = useState<NotaBoveda | null>(null), [ocupado, setOcupado] = useState(''), [fallo, setFallo] = useState('')
-  const turno = useRef(0), panel = useRef<HTMLElement>(null)
-  const hacer = async (que: string, f: (vigente: () => boolean) => Promise<void>) => {
-    const t = ++turno.current, vigente = () => t === turno.current
-    setOcupado(que); setFallo('')
-    try { await f(vigente) } catch (e) { if (vigente()) setFallo((e as Error).message) }
-    if (vigente()) setOcupado('')
-  }
+  const [nota, setNota] = useState<NotaBoveda | null>(null)
+  const { ocupado, fallo, hacer } = useTarea(), panel = useRef<HTMLElement>(null)
   const buscar = (pagina?: string) => hacer('Buscando en la bóveda…', async (vigente) => {
     const r = await buscarNotas(q, pagina)
     if (!vigente()) return
     setLista((l) => (pagina ? [...(l ?? []), ...r.notas.filter((n) => !l?.some((x) => x.id === n.id))] : r.notas)); setSigue(r.sigue)
   })
-  useEffect(() => { buscar(); return () => { turno.current++ } }, [])
+  useEffect(() => { buscar() }, [])
   useEffect(() => { panel.current?.scrollTo(0, 0) }, [nota])
   const poner = (html: string, cita?: string) => {
     if (!nota) return

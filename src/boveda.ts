@@ -1,7 +1,7 @@
 import { marked } from 'marked'
 import type { DatosAsiento } from './asiento'
-import { usar } from './claude'
 import { aDom } from './compilar'
+import { archivoTexto, carpeta, drive, entre, type Archivo } from './drive'
 
 /** La bóveda se lee desde Google Drive con el conector de cada persona. Nunca se escribe en ella. */
 export interface NotaLista { id: string; titulo: string; modificada: string }
@@ -10,47 +10,15 @@ export interface NotaBoveda extends NotaLista { estado: string; vigencia: string
 /** Lo que el libro recuerda de cada nota usada, para avisar si después cambia. */
 export interface FuenteBoveda { titulo: string; modificada: string; usada: number; borrador: boolean; cambio?: 'cambio' | 'falta' }
 
-const DRIVE = 'Google Drive', CARPETA = 'MATRIZ DE NOTAS'
+const CARPETA = 'MATRIZ DE NOTAS'
+const idCarpeta = async () => {
+  const id = await carpeta(CARPETA)
+  if (!id) throw new Error(`No encontré la carpeta «${CARPETA}» en tu Google Drive.`)
+  return id
+}
 // Mismo criterio que Atlas: lo personal no entra en los libros.
 const PERSONAL = /estoic|stoic|marco aurelio|s[eé]neca|epicteto|^mis |^diario\b|diario personal|proyectos? personal|moc - personal|^📋 REPORTE/i
 const ETIQUETA_PERSONAL = /^(personal|estoicismo|estoico|diario|vida-personal)$/i
-
-const ERRORES: Record<string, string> = {
-  needs_reauth: 'Google Drive necesita reconectarse: en Claude, abre Ajustes y luego Conectores.',
-  server_not_connected: 'Conecta Google Drive en Claude: abre Ajustes y luego Conectores.',
-  server_not_found: 'Conecta Google Drive en Claude: abre Ajustes y luego Conectores.',
-  selection_required: 'Tienes más de un Google Drive conectado. Elige cuál usar en el aviso de Claude.',
-  not_in_manifest: 'Editorial no tiene permiso para leer Google Drive. Actívalo en el menú de permisos del artefacto.',
-  approval_required: 'Falta tu permiso para leer Google Drive. Inténtalo de nuevo y acepta el aviso.',
-  blocked_by_policy: 'Google Drive no está disponible para esta app en tu cuenta.',
-}
-async function drive(tool: string, input: object): Promise<Record<string, unknown>> {
-  const mcp = await usar('mcp')
-  if (!mcp) throw new Error('La bóveda solo se puede abrir desde el artefacto en Claude, con Google Drive conectado.')
-  const pedir = async () => { const r = await mcp.callTool(DRIVE, tool, input, { cache: false }); return (r.payload ?? r) as Record<string, unknown> }
-  try { return await pedir() } catch (e) {
-    let x = e as { code?: string; retryable?: boolean; retryAfterMs?: number }
-    if (x.retryable) {
-      await new Promise((ok) => setTimeout(ok, x.retryAfterMs ?? 1500))
-      try { return await pedir() } catch (e2) { x = e2 as typeof x }
-    }
-    throw new Error(ERRORES[x.code ?? ''] ?? 'Google Drive no respondió. Inténtalo de nuevo en un momento.')
-  }
-}
-
-interface Archivo { id: string; title: string; modifiedTime?: string; createdTime?: string }
-const entre = (s: string) => `'${s.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`
-let carpeta: Promise<string> | undefined
-/** Existe una copia antigua de la carpeta con el mismo nombre: la vigente es la que se creó después. */
-const idCarpeta = () => {
-  carpeta ??= drive('search_files', { query: `title = ${entre(CARPETA)} and mimeType = 'application/vnd.google-apps.folder'`, excludeContentSnippets: true }).then((r) => {
-    const f = ((r.files ?? []) as Archivo[]).sort((a, b) => (b.createdTime ?? '').localeCompare(a.createdTime ?? ''))[0]
-    if (!f) throw new Error(`No encontré la carpeta «${CARPETA}» en tu Google Drive.`)
-    return f.id
-  })
-  carpeta.catch(() => { carpeta = undefined })
-  return carpeta
-}
 
 const aNotas = (r: Record<string, unknown>): NotaLista[] => ((r.files ?? []) as Archivo[])
   .filter((f) => /\.md$/i.test(f.title) && !PERSONAL.test(f.title))
@@ -65,9 +33,7 @@ export async function buscarNotas(texto: string, pagina?: string): Promise<{ not
 }
 
 export async function abrirNota(n: NotaLista): Promise<NotaBoveda> {
-  const r = await drive('download_file_content', { fileId: n.id })
-  if (typeof r.content !== 'string') throw new Error('No se pudo leer esa nota.')
-  return interpretar(n, new TextDecoder().decode(Uint8Array.from(atob(r.content), (c) => c.charCodeAt(0))))
+  return interpretar(n, await archivoTexto(n.id))
 }
 
 /** Compara las notas usadas con las de hoy. Al corregir una nota su archivo puede ser otro: se busca por título. */

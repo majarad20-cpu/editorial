@@ -38,5 +38,9 @@ export function revisar(l: Libro): Aviso[] {
     if (f.cambio === 'falta') a.push({ grave: false, texto: `La nota «${f.titulo}» ya no está en la bóveda con ese título.` })
     if (f.borrador) a.push({ grave: false, texto: `La nota «${f.titulo}» estaba en borrador cuando la usaste.` })
   }
+  for (const m of l.materiales ?? []) {
+    if (m.cambio === 'cambio') a.push({ grave: true, texto: `Cuadernos envió una versión más nueva de «${m.titulo}» después de usarlo.` })
+    if (!m.revisado) a.push({ grave: true, texto: `«${m.titulo}» no estaba revisado en Cuadernos cuando lo usaste. Comprueba sus datos y márcalo como revisado en Escribir, Materiales.` })
+  }
   return a.sort((x, y) => Number(y.grave) - Number(x.grave))
 }
