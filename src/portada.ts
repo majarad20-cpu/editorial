@@ -1,4 +1,6 @@
 import { PDFDocument } from 'pdf-lib'
+import { DURAZNO, MARINO, destellos, dibujar } from './dibujos'
+import { sobre } from './estiloLibro'
 import { cargarFuentes } from './fuentes'
 import { isbnValido, limpiarIsbn, modulosEan13 } from './isbn'
 import type { Resumen } from './datos'
@@ -40,13 +42,49 @@ function cargarImagen(src: string) {
   return imagenes.get(src)!
 }
 
+const PESO: Partial<Record<Resumen['portada']['fuente'], string>> = { Anton: '400', Montserrat: '900' }
+
+/** Título enorme, cinta con el subtítulo y los íconos abajo: la composición de las publicaciones de Creando Gestión. */
+function cinta(ctx: Ctx, l: Resumen, W: number, H: number, sang: number) {
+  const p = l.portada, m = W * 0.085, chica = p.fuente === 'Anton' ? 'Archivo' : p.fuente
+  const letra = (t: number) => `${PESO[p.fuente] ?? '700'} ${t}px "${p.fuente}"`, inter = p.fuente === 'Anton' ? 1.14 : 0.97
+  ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left'; ctx.fillStyle = p.tinta
+  if (l.autor) { ctx.font = `700 ${W * 0.034}px "${chica}"`; ctx.fillText(l.autor, m, m + W * 0.028) }
+  const arriba = l.autor ? H * 0.1 : H * 0.065
+  const { t, ls } = ajustar(ctx, (l.titulo || ' ').toLocaleUpperCase('es'), letra, W - 2 * m, H * 0.36, W * 0.2, inter)
+  ctx.font = letra(t)
+  ls.forEach((x, i) => ctx.fillText(x, m - t * 0.03, arriba + t * 0.76 + i * t * inter))
+  let y = arriba + ls.length * t * inter + W * 0.025
+  if (l.subtitulo) {
+    const s = ajustar(ctx, l.subtitulo, (n) => `700 ${n}px "${chica}"`, W * 0.72, H * 0.11, W * 0.043, 1.62)
+    ctx.font = `700 ${s.t}px "${chica}"`
+    for (const x of s.ls) {
+      ctx.fillStyle = p.acento; ctx.fillRect(m, y, ctx.measureText(x).width + s.t * 1.3, s.t * 1.64)
+      ctx.fillStyle = sobre(p.acento); ctx.fillText(x, m + s.t * 0.65, y + s.t * 1.17)
+      y += s.t * 1.62
+    }
+  }
+  // Bloques rectos y los tres íconos del trabajo del mes.
+  const u = W / 17
+  ctx.fillStyle = DURAZNO; ctx.fillRect(8 * u, H - 9 * u, 4 * u, 9 * u + sang)
+  ctx.fillStyle = p.acento; ctx.fillRect(10 * u, H - 7.4 * u, 7 * u + sang, 7.4 * u + sang)
+  ctx.fillStyle = MARINO; ctx.fillRect(14.3 * u, H - 2.4 * u, 2.7 * u + sang, 2.4 * u + sang)
+  dibujar(ctx, 'formulario', 8.3 * u, H - 8.7 * u, 7 * u, p.acento, 3.4)
+  dibujar(ctx, 'calculadora', 6 * u, H - 5 * u, 4.2 * u, p.acento, 4.4)
+  dibujar(ctx, 'calendario', 12.3 * u, H - 4.7 * u, 4 * u, p.acento, 4.6)
+  destellos(ctx, 14.6 * u, H - 8.2 * u, -45, u * 0.8)
+  destellos(ctx, 6.2 * u, H - 5.1 * u, -135, u * 0.65)
+  if (l.sello) { ctx.fillStyle = '#5c4a24'; ctx.font = `600 ${W * 0.03}px "${chica}"`; ctx.fillText(l.sello, m, H - m * 0.9) }
+}
+
 /** Dibuja el frente. Unidades en mm; `sang` amplía el fondo hacia arriba, abajo y la derecha. */
 function frente(ctx: Ctx, l: Resumen, W: number, H: number, sang: number, img?: HTMLImageElement) {
   const p = l.portada, m = W * 0.09
   ctx.save()
   ctx.beginPath(); ctx.rect(0, -sang, W + sang, H + 2 * sang); ctx.clip()
   ctx.fillStyle = p.fondo; ctx.fillRect(0, -sang, W + sang, H + 2 * sang)
-  const peso = p.fuente === 'Anton' ? '400' : '700'
+  if (p.composicion === 'cinta') { cinta(ctx, l, W, H, sang); ctx.restore(); return }
+  const peso = PESO[p.fuente] ?? '700'
   const letra = (t: number) => `${peso} ${t}px "${p.fuente}"`
   const alto = p.fuente === 'Anton' ? 1.14 : 1.02
   let caja = { x: m, y: H * 0.2, w: W - 2 * m, h: H * 0.42 }, tinta = p.tinta, max = W * 0.21, autorY = m
@@ -163,11 +201,13 @@ export async function dibujarExtendida(l: Resumen, pxPorMm: number): Promise<HTM
     ctx.font = `400 ${t.t}px "${chica}"`
     t.ls.forEach((x, i) => ctx.fillText(x, m, m + t.t + i * t.t * 1.45))
   }
+  const deCinta = p.composicion === 'cinta'
+  if (deCinta) { ctx.fillStyle = p.acento; ctx.fillRect(W, -s, lomo, H + 2 * s); ctx.fillRect(m, m * 0.55, W * 0.14, W * 0.018); ctx.fillStyle = '#5c4a24' }
   if (l.sello) { ctx.font = `600 4px "${chica}"`; ctx.fillText(l.sello, m, H - m) }
   if (isbnValido(l.isbn)) barras(ctx, l.isbn, W - m - 39.35, H - m - 28)
   if (lomo >= 5) { // con menos de 5 mm el texto se correría hacia las tapas
     ctx.save(); ctx.translate(W + lomo / 2, 0); ctx.rotate(Math.PI / 2)
-    ctx.fillStyle = p.tinta; ctx.textBaseline = 'middle'
+    ctx.fillStyle = deCinta ? sobre(p.acento) : p.tinta; ctx.textBaseline = 'middle'
     const texto = [l.titulo, l.autor].filter(Boolean).join('   ·   ')
     let t = Math.min(lomo * 0.5, 9)
     do { ctx.font = `700 ${t}px "${chica}"`; t *= 0.95 } while (ctx.measureText(texto).width > H - 30 && t > 1)

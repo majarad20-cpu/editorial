@@ -5,10 +5,10 @@ import { anchoLomo, dibujarExtendida } from '../portada'
 import type { Composicion, Portada } from '../tipos'
 import { Campo, Numero } from './comunes'
 
-const COMPOSICIONES: Record<Composicion, string> = { tipografica: 'Solo tipografía', franja: 'Dos bloques', geometrica: 'Formas geométricas', columnas: 'Barras crecientes', imagen: 'Con imagen' }
+const COMPOSICIONES: Record<Composicion, string> = { tipografica: 'Solo tipografía', franja: 'Dos bloques', geometrica: 'Formas geométricas', columnas: 'Barras crecientes', cinta: 'Cinta e íconos', imagen: 'Con imagen' }
 const COLORES: [string, string, string, string][] = [
   ['Azul y ámbar', '#12324a', '#ffffff', '#f2b233'], ['Bosque', '#1f3d36', '#eef3ea', '#e58a6b'], ['Amarillo', '#f4c430', '#1b1b1b', '#d6401f'],
-  ['Celeste', '#bfe0ec', '#16202b', '#1d5fa8'], ['Berenjena', '#3b1c3f', '#fbe9f1', '#ff7a59'], ['Blanco', '#ffffff', '#16202b', '#c4155a'],
+  ['Celeste', '#bfe0ec', '#16202b', '#1d5fa8'], ['Berenjena', '#3b1c3f', '#fbe9f1', '#ff7a59'], ['Crema y ámbar', '#fcf0c4', '#14110a', '#f8b028'], ['Blanco', '#ffffff', '#16202b', '#c4155a'],
 ]
 
 export function PortadaVista({ libro, cambiar, avisar }: PropsVista) {
@@ -33,7 +33,7 @@ export function PortadaVista({ libro, cambiar, avisar }: PropsVista) {
           </Campo>
         )}
         <h2>Letra y color</h2>
-        <Campo rotulo="Letra del título">{(id) => <select id={id} value={p.fuente} onChange={(e) => poner({ fuente: e.target.value as Portada['fuente'] })}>{['EB Garamond', 'Literata', 'Archivo', 'Anton'].map((f) => <option key={f}>{f}</option>)}</select>}</Campo>
+        <Campo rotulo="Letra del título">{(id) => <select id={id} value={p.fuente} onChange={(e) => poner({ fuente: e.target.value as Portada['fuente'] })}>{['EB Garamond', 'Literata', 'Archivo', 'Montserrat', 'Anton'].map((f) => <option key={f}>{f}</option>)}</select>}</Campo>
         <div className="paletas">{COLORES.map(([n, fondo, tinta, acento]) => <button key={n} title={n} aria-label={n} onClick={() => poner({ fondo, tinta, acento })} style={{ background: `linear-gradient(90deg, ${fondo} 60%, ${tinta} 60% 78%, ${acento} 78%)` }} />)}</div>
         <div className="par tres">{color('fondo', 'Fondo')}{color('tinta', 'Texto')}{color('acento', 'Acento')}</div>
         <h2>Imprenta</h2>

@@ -11,6 +11,19 @@ const portadaBase: Portada = {
   composicion: 'columnas', fondo: '#12324a', tinta: '#ffffff', acento: '#f2b233', fuente: 'Archivo', grosorHoja: 0.1, sangrado: 3,
 }
 
+/** El estilo de Creando Gestión, completo: se elige en Diseño y vale para cualquier libro. */
+export const CINTA: { diseno: Partial<Diseno>; portada: Partial<Portada> } = {
+  diseno: { estilo: 'cinta', fuente: 'Montserrat', fuenteTitulos: 'Montserrat', cuerpo: 9, interlinea: 1.55, parrafo: 'espacio', capitular: false, acento: '#f8b028' },
+  portada: { composicion: 'cinta', fuente: 'Montserrat', fondo: '#fcf0c4', tinta: '#14110a', acento: '#f8b028' },
+}
+export const CLASICO = (tipo: TipoLibro): typeof CINTA => {
+  const { diseno: d, portada: p } = PLANTILLAS[tipo]
+  return {
+    diseno: { estilo: 'clasico', fuente: d.fuente, fuenteTitulos: d.fuenteTitulos, cuerpo: d.cuerpo, interlinea: d.interlinea, parrafo: d.parrafo, capitular: d.capitular, acento: d.acento },
+    portada: { composicion: p.composicion, fuente: p.fuente, fondo: p.fondo, tinta: p.tinta, acento: p.acento },
+  }
+}
+
 export const PLANTILLAS: Record<TipoLibro, { nombre: string; detalle: string; diseno: Diseno; portada: Portada; capitulos: () => Capitulo[] }> = {
   tecnico: {
     nombre: 'Manual contable o tributario',

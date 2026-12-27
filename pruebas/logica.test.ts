@@ -103,7 +103,30 @@ describe('tablas', () => {
   it('mantiene juntos el subtítulo, la frase y la tabla, salvo si es larga', () => {
     const f = [['a', 'b'], ['c', 'd']]
     expect(ver('<h2>Sub</h2>' + tabla(...f)).querySelector('.junto')!.children.length).toBe(3)
-    expect(ver(tabla(...Array(13).fill(['a', 'b']))).querySelector('.junto')).toBeNull()
+    expect(ver(tabla(...Array(15).fill(['a', 'b']))).querySelector('.junto')).toBeNull()
   })
   it('no toca las tablas con celdas unidas', () => expect(ver('<table><tbody><tr><td colspan="2"><p>1.000</p></td></tr><tr><td><p>a</p></td><td><p>1.000</p></td></tr></tbody></table>').querySelector('.cifra')).toBeNull())
+})
+
+describe('estilo Creando Gestión', () => {
+  const con = (h: string, d = {}) => { const l = libroEjemplo(); l.diseno = { ...l.diseno, ...d }; l.capitulos = [{ id: 'a', zona: 'cuerpo', titulo: 'T', html: h }]; return l }
+  const r = (t: string, h: string) => `<div data-recuadro="${t}">${h}</div>`
+  it('lleva la cinta al título y la quita del texto', async () => {
+    const h = r('bajada', '<p>En fácil</p>') + '<p>Uno.</p>', s = compilar(con(h))[0]
+    expect(s.bajada!.textContent).toBe('En fácil')
+    expect(s.cuerpo.textContent).toBe('Uno.')
+    const zip = await JSZip.loadAsync(await crearEpub(con(h, { estilo: 'cinta' })))
+    const textos = await Promise.all(zip.file(/\.xhtml$/).map((f) => f.async('string')))
+    expect(textos.filter((t) => t.includes('class="bajada"')).length).toBe(1)
+  })
+  it('pone lado a lado lo incorrecto y lo correcto', () => {
+    const c = compilar(con(r('incorrecto', '<p>x</p>') + r('correcto', '<p>y</p>')))[0].cuerpo.querySelector('.comparacion')!
+    expect([...c.children].map((e) => e.querySelector('.rotulo')!.textContent)).toEqual(['Así no', 'Así sí'])
+  })
+  it('reconoce totales, grupos y pies de figura', () => {
+    const f = (...c: string[]) => `<tr>${c.map((x) => `<td><p>${x}</p></td>`).join('')}</tr>`
+    const c = compilar(con(`<table><tbody>${f('Ventas', '')}${f('a', '1')}${f('<strong>Total</strong>', '<strong>1</strong>')}</tbody></table><img src="data:image/png;base64,AA=="><p>Figura 1. Algo.</p>`))[0].cuerpo
+    expect([...c.querySelectorAll('tr')].map((x) => x.className)).toEqual(['grupo', '', 'total'])
+    expect(c.querySelector('.figura > .pie-figura')!.textContent).toBe('Figura 1. Algo.')
+  })
 })

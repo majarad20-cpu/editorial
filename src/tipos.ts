@@ -6,9 +6,13 @@ export type Zona = 'preliminar' | 'cuerpo' | 'final'
 
 export interface Capitulo { id: string; zona: Zona; titulo: string; html: string }
 
-export type Fuente = 'EB Garamond' | 'Literata' | 'Source Sans 3' | 'Archivo'
+export type Fuente = 'EB Garamond' | 'Literata' | 'Source Sans 3' | 'Archivo' | 'Montserrat'
+
+/** «cinta» es el estilo de Creando Gestión: crema, cinta de color con texto negro y títulos muy gruesos. */
+export type EstiloLibro = 'clasico' | 'cinta'
 
 export interface Diseno {
+  estilo?: EstiloLibro // los libros anteriores no lo traen: son clásicos
   formato: string
   fuente: Fuente
   fuenteTitulos: Fuente
@@ -24,13 +28,13 @@ export interface Diseno {
   acento: string
 }
 
-export type Composicion = 'tipografica' | 'franja' | 'geometrica' | 'columnas' | 'imagen'
+export type Composicion = 'tipografica' | 'franja' | 'geometrica' | 'columnas' | 'cinta' | 'imagen'
 export interface Portada {
   composicion: Composicion
   fondo: string
   tinta: string
   acento: string
-  fuente: 'EB Garamond' | 'Literata' | 'Archivo' | 'Anton'
+  fuente: 'EB Garamond' | 'Literata' | 'Archivo' | 'Anton' | 'Montserrat'
   imagen?: string
   grosorHoja: number // mm por hoja (dos páginas)
   sangrado: number // mm

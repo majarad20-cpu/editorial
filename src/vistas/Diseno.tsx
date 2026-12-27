@@ -1,20 +1,28 @@
 import { useRef } from 'react'
 import type { PropsVista } from '../App'
 import { FORMATOS, type Diseno, type Fuente } from '../tipos'
+import { CINTA, CLASICO } from '../plantillas'
 import { Campo, Numero, Opcion } from './comunes'
 import { Maqueta } from './Maqueta'
 
-const FUENTES: Fuente[] = ['EB Garamond', 'Literata', 'Source Sans 3', 'Archivo']
+const FUENTES: Fuente[] = ['EB Garamond', 'Literata', 'Source Sans 3', 'Archivo', 'Montserrat']
 
 export function DisenoVista(p: PropsVista) {
   const { libro, cambiar } = p, d = libro.diseno
   const marco = useRef<HTMLIFrameElement>(null)
   const poner = (x: Partial<Diseno>) => cambiar((l) => ({ ...l, diseno: { ...l.diseno, ...x } }))
+  const vestir = (e: typeof CINTA) => cambiar((l) => ({ ...l, diseno: { ...l.diseno, ...e.diseno }, portada: { ...l.portada, ...e.portada } }))
   const margen = (k: keyof Diseno['margenes'], rotulo: string) => <Numero rotulo={rotulo} unidad="mm" min={8} max={45} valor={d.margenes[k]} alCambiar={(n) => poner({ margenes: { ...d.margenes, [k]: n } })} />
   const fuente = (k: 'fuente' | 'fuenteTitulos', rotulo: string) => <Campo rotulo={rotulo}>{(id) => <select id={id} value={d[k]} onChange={(e) => poner({ [k]: e.target.value as Fuente })}>{FUENTES.map((f) => <option key={f}>{f}</option>)}</select>}</Campo>
   return (
     <div className="dos">
       <div className="panel">
+        <h2>Estilo</h2>
+        <div className="elegir">
+          <button aria-pressed={d.estilo !== 'cinta'} onClick={() => d.estilo === 'cinta' && vestir(CLASICO(libro.tipo))}>Clásico</button>
+          <button aria-pressed={d.estilo === 'cinta'} onClick={() => d.estilo !== 'cinta' && vestir(CINTA)}>Creando Gestión</button>
+        </div>
+        <p className="nota-panel">Cambia letras, colores y portada de una vez. El texto y los márgenes no se tocan.</p>
         <h2>Página</h2>
         <Campo rotulo="Tamaño">{(id) => <select id={id} value={d.formato} onChange={(e) => poner({ formato: e.target.value })}>{Object.entries(FORMATOS).map(([k, f]) => <option key={k} value={k}>{f.nombre}</option>)}</select>}</Campo>
         <div className="par">{margen('sup', 'Margen superior')}{margen('inf', 'Margen inferior')}{margen('int', 'Margen interior')}{margen('ext', 'Margen exterior')}</div>

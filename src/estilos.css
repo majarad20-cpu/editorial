@@ -107,6 +107,9 @@ input.titulo-cap:focus-visible { outline: 0; box-shadow: 0 2px var(--cian); }
 .tiptap [data-recuadro=ejemplo]::before { content: "Ejemplo"; } .tiptap [data-recuadro=importante]::before { content: "Importante"; }
 .tiptap [data-recuadro=definicion]::before { content: "Definición"; } .tiptap [data-recuadro=base-legal]::before { content: "Base legal"; }
 .tiptap [data-recuadro=ejercicio]::before { content: "Ejercicio"; } .tiptap [data-recuadro=solucion]::before { content: "Solución"; }
+.tiptap [data-recuadro=aprende]::before { content: "En este capítulo"; } .tiptap [data-recuadro=resumen]::before { content: "En resumen"; }
+.tiptap [data-recuadro=correcto]::before { content: "Así sí"; } .tiptap [data-recuadro=incorrecto]::before { content: "Así no"; }
+.tiptap [data-recuadro=bajada]::before { content: "Cinta del título"; } .tiptap [data-recuadro=bajada] img { width: 90px; margin: 0 0 8px; }
 .tiptap [data-recuadro=ejercicio], .tiptap [data-recuadro=solucion] { background: none; border: 1px solid var(--linea); }
 .ed-asiento { font: 14px/1.4 Archivo, sans-serif; border: 1px solid var(--linea); border-radius: 4px; padding: 14px; margin: 1.2em 0; display: grid; gap: 10px; }
 .ed-asiento.elegido { outline: 2px solid var(--cian); }

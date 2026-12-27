@@ -58,14 +58,17 @@ section { padding-top: 3em; }
     ini.dataset.parte = ''
     img.alt = `Portada de ${libro.titulo}`; img.width = 460; img.height = 650; img.style.height = 'auto'
     ini.append(img, el('h1', '', libro.titulo))
-    for (const t of [libro.subtitulo, libro.autor, libro.sello]) if (t) ini.append(el('p', '', t))
+    for (const t of [libro.subtitulo, libro.autor, libro.sello]) if (t) ini.append(el('p', t === libro.subtitulo ? 'bajada' : '', t))
     art.append(ini)
     let vigente = true, url = '', notas = 0
     for (const s of compilar(libro)) {
       const sec = el('section')
       sec.dataset.parte = s.id; sec.dataset.titulo = s.titulo
-      if (s.numero && d.numerarCapitulos) sec.append(el('span', 'numero-cap', `Capítulo ${s.numero}`))
-      if (s.titulo) sec.append(el('h1', '', s.titulo))
+      const ap = el('div', 'apertura')
+      if (s.numero && d.numerarCapitulos) ap.append(el('span', 'numero-cap', `Capítulo ${s.numero}`))
+      if (s.titulo) ap.append(el('h1', '', s.titulo))
+      if (s.bajada) ap.append(document.adoptNode(s.bajada))
+      sec.append(ap)
       const cuerpo = el('div', 'cuerpo')
       cuerpo.append(...document.adoptNode(s.cuerpo).childNodes)
       cuerpo.querySelectorAll('table').forEach((t) => { const c = el('div', 'tabla'); t.replaceWith(c); c.append(t) })

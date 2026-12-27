@@ -1,7 +1,14 @@
+import { CREMA, DURAZNO, TINTA } from './dibujos'
 import { FORMATOS, type Diseno } from './tipos'
 
 const respaldo = (f: string) => (f === 'EB Garamond' || f === 'Literata' ? `"${f}", Georgia, serif` : `"${f}", Arial, sans-serif`)
 const color = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1b1b1b')
+
+/** Blanco o negro, el que mejor se lea sobre ese color. */
+export function sobre(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => { const c = parseInt(color(hex).slice(i, i + 2), 16) / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4 })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.18 ? TINTA : '#ffffff'
+}
 
 /** Estilos del contenido, comunes al PDF y al EPUB. */
 export function estiloContenido(d: Diseno): string {
@@ -39,17 +46,54 @@ td.cifra { white-space: nowrap; }
 .recuadro { margin: 1.1em 0; padding: .8em 1em .5em; background: #f1f4f5; break-inside: avoid; }
 .recuadro p:last-child { margin-bottom: .3em; }
 .recuadro .rotulo { font-family: ${respaldo(d.fuenteTitulos)}; font-weight: 700; color: ${ac}; margin: 0 0 .3em; text-indent: 0; break-after: avoid; }
-.recuadro.importante { background: ${ac}; color: #fff; }
-.recuadro.importante .rotulo { color: #fff; }
+.recuadro.importante { background: ${ac}; color: ${sobre(ac)}; }
+.recuadro.importante .rotulo { color: inherit; }
 .recuadro.ejercicio, .recuadro.solucion { background: none; border: .8pt solid ${ac}; }
 .recuadro.base-legal { font-size: .93em; }
 .respuesta { margin-bottom: 1em; }
 .numero-cap { display: block; font-family: ${respaldo(d.fuenteTitulos)}; color: ${ac}; font-weight: 700; font-size: 1.15em; margin-bottom: .4em; text-indent: 0; }
+.bajada { font-size: 1.12em; line-height: 1.35; margin: .7em 0 0; } .bajada p { margin: 0; text-indent: 0; text-align: left; }
+.bajada .icono { width: 5em; margin: 0 0 .8em; }
+.pie-figura { font-size: .85em; line-height: 1.35; text-indent: 0; text-align: left; margin-top: -.4em; }
+.comparacion { display: flex; flex-wrap: wrap; gap: 0 1em; break-inside: avoid; }
+.comparacion > .recuadro { flex: 1 1 14em; box-sizing: border-box; }
+.recuadro.correcto .rotulo { color: #0f6b47; } .recuadro.incorrecto .rotulo { color: #ba0d0d; }
+${d.estilo === 'cinta' ? estiloCinta(d, ac) : ''}`
+}
+
+/** El estilo de Creando Gestión: letra negra, crema de fondo y una cinta de color, siempre con esquinas rectas. */
+function estiloCinta(d: Diseno, ac: string): string {
+  const enCinta = `background: ${ac}; color: ${sobre(ac)}; width: fit-content;`
+  return `
+h1 { font-weight: 900; text-transform: uppercase; line-height: 1; }
+h2 { font-weight: 900; font-size: 1.32em; line-height: 1.15; width: fit-content; border-bottom: 2.5pt solid ${ac}; padding-bottom: .16em; margin: 1.7em 0 .65em; }
+h3 { font-size: 1.08em; }
+.numero-cap { color: #5c4a24; font-size: .95em; margin-bottom: .5em; }
+.bajada p { ${enCinta} font-family: ${respaldo(d.fuenteTitulos)}; font-weight: 700; padding: .32em .7em .36em; }
+table { font-size: .9em; }
+th { background: ${TINTA}; color: #fff; border-bottom: 0; }
+td { border-bottom: .5pt solid #d9cca6; }
+tr.grupo td { background: ${CREMA}; font-weight: 700; }
+tr.total td { background: ${ac}; color: ${sobre(ac)}; border-bottom: 0; }
+.rotulo-asiento { color: #7a4e00; }
+.sumas td { background: ${CREMA}; border-top: 0; border-bottom: 2pt solid ${TINTA}; }
+.recuadro { background: #fef8e3; padding: 1em 1.15em .65em; }
+.recuadro .rotulo { ${enCinta} font-size: .88em; padding: .22em .7em .26em; margin: 0 0 .7em; }
+.recuadro.definicion, .recuadro.ejercicio, .recuadro.solucion, .recuadro.correcto, .recuadro.incorrecto { background: #fff; border: 1pt solid ${TINTA}; }
+.recuadro.importante { background: ${TINTA}; color: #fff; }
+.recuadro.importante .rotulo { color: ${sobre(ac)}; }
+.recuadro.aprende { background: ${CREMA}; }
+.recuadro.resumen { background: ${DURAZNO}; }
+.recuadro.base-legal { background: none; border-top: 1pt solid ${TINTA}; border-bottom: 1pt solid ${TINTA}; padding: .8em 0 .5em; }
+.recuadro.correcto .rotulo { background: #0f6b47; color: #fff; }
+.recuadro.incorrecto .rotulo { background: #ba0d0d; color: #fff; }
+section.inicio { text-align: left; } .inicio .bajada { ${enCinta} font-weight: 700; padding: .32em .7em .36em; }
+.pie-figura { color: #5c4a24; }
 `
 }
 
 export function estiloEpub(d: Diseno): string {
-  return `body { font-family: ${/Sans|Archivo/.test(d.fuente) ? 'sans-serif' : 'serif'}; line-height: ${d.interlinea}; }
+  return `body { font-family: ${/Sans|Archivo|Montserrat/.test(d.fuente) ? 'sans-serif' : 'serif'}; line-height: ${d.interlinea}; }
 h1 { font-size: 1.8em; margin: 1.5em 0 1em; }
 .portadilla { text-align: center; margin-top: 25%; }
 .legal p { font-size: .85em; margin-bottom: .8em; text-indent: 0; }
@@ -104,6 +148,29 @@ ${d.aperturaDerecha ? 'section.cap-cuerpo { break-before: right; }' : ''}
 ${d.capitular ? `.capitular { float: left; font-size: 3.35em; line-height: .78; padding: .06em .07em 0 0; }` : ''}
 ${estiloContenido(d)}
 li { list-style: none; position: relative; }
+${d.estilo === 'cinta' ? impresoCinta(d) : ''}
 .vineta { position: absolute; right: 100%; margin-right: .5em; white-space: nowrap; }
+`
+}
+
+function impresoCinta(d: Diseno): string {
+  const ac = color(d.acento)
+  return `
+section.cuerpo-libro { text-align: left; hyphens: none; }
+.apertura { background: ${CREMA}; padding: 9mm 8mm 8mm; margin-bottom: 1.8em; min-height: 62mm; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; position: relative; }
+.apertura h1 { font-size: 2.65em; line-height: .98; text-wrap: balance; }
+.apertura.con-icono h1 { padding-right: 29mm; font-size: 2.4em; } .apertura .bajada { margin-top: 1.1em; }
+.apertura .icono { position: absolute; top: 8mm; right: 8mm; width: 27mm; margin: 0; }
+.cap-preliminar .apertura, .cap-final .apertura { min-height: 0; } .cap-preliminar .con-icono, .cap-final .con-icono { min-height: 43mm; }
+.folio { background: ${ac}; color: ${sobre(ac)}; font-weight: 700; padding: .28em .75em; }
+.cabecera { color: #5c4a24; }
+.titular { text-align: left; }
+.titular .autor { padding-top: 12%; }
+.titular .titulo { font-weight: 900; text-transform: uppercase; font-size: 3.6em; line-height: .96; margin-top: 1.1em; }
+.titular .subtitulo { background: ${ac}; color: ${sobre(ac)}; width: fit-content; max-width: 88%; font-weight: 700; padding: .35em .8em .4em; margin-top: 1.4em; }
+.titular .sello { font-weight: 700; }
+.falsa { text-align: left; font-weight: 700; }
+.indice h1 { font-size: 2.4em; }
+.indice li { border-bottom: .5pt solid #d9cca6; padding-bottom: .5em; margin-bottom: .5em; font-weight: 700; }
 `
 }

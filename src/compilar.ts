@@ -4,10 +4,11 @@ import type { Libro } from './tipos'
 
 export const RECUADROS = {
   ejemplo: 'Ejemplo', importante: 'Importante', definicion: 'Definición', 'base-legal': 'Base legal', ejercicio: 'Ejercicio', solucion: 'Solución',
+  aprende: 'En este capítulo', resumen: 'En resumen', incorrecto: 'Así no', correcto: 'Así sí', bajada: 'Cinta del título',
 } as const
 export type TipoRecuadro = keyof typeof RECUADROS
 
-export interface Seccion { id: string; clase: 'preliminar' | 'cuerpo' | 'final'; numero?: number; titulo: string; cuerpo: HTMLElement; enIndice: boolean }
+export interface Seccion { id: string; clase: 'preliminar' | 'cuerpo' | 'final'; numero?: number; titulo: string; bajada?: HTMLElement; cuerpo: HTMLElement; enIndice: boolean }
 
 /** El HTML puede venir de un respaldo o de un Word ajeno: se limpia siempre antes de usarlo. */
 export function aDom(html: string): HTMLElement {
@@ -30,6 +31,16 @@ function alinearCifras(tabla: HTMLTableElement) {
   }
 }
 
+/** Reconoce por su contenido las filas de total (todo en negrita) y las que solo titulan un grupo. */
+function marcarFilas(tabla: HTMLTableElement) {
+  for (const f of tabla.rows) {
+    const llenas = [...f.cells].filter((c) => c.textContent!.trim())
+    if (!llenas.length || llenas.some((c) => c.tagName === 'TH')) continue
+    if (f.cells.length > 1 && llenas.every((c) => c.textContent!.trim() === [...c.querySelectorAll('strong')].map((s) => s.textContent).join('').trim())) f.classList.add('total')
+    else if (f.cells.length > 1 && llenas.length === 1 && llenas[0] === f.cells[0]) f.classList.add('grupo')
+  }
+}
+
 /** Convierte los capítulos guardados en secciones listas para PDF o EPUB. */
 export function compilar(libro: Libro): Seccion[] {
   const secciones: Seccion[] = []
@@ -42,15 +53,31 @@ export function compilar(libro: Libro): Seccion[] {
     if (cap.zona !== 'cuerpo' && vacio(cuerpo)) continue // preliminares y finales sin escribir no se imprimen
     const num = cap.zona === 'cuerpo' ? ++n : undefined
 
-    cuerpo.querySelectorAll('table').forEach(alinearCifras)
+    let bajada: HTMLElement | undefined
+    if (cuerpo.firstElementChild?.getAttribute('data-recuadro') === 'bajada') {
+      bajada = cuerpo.firstElementChild as HTMLElement
+      bajada.remove(); bajada.removeAttribute('data-recuadro'); bajada.className = 'bajada'
+      bajada.querySelectorAll('img').forEach((i) => i.classList.add('icono'))
+    }
+    cuerpo.querySelectorAll('table').forEach((t) => { alinearCifras(t); marcarFilas(t) })
+    // «Figura 1. …» debajo de una imagen es su pie, y va siempre con ella.
+    cuerpo.querySelectorAll<HTMLElement>('img + p').forEach((p) => {
+      if (!/^Figura\s\d/.test(p.textContent!.trim())) return
+      const junto = doc.createElement('div')
+      junto.className = 'junto figura'
+      p.classList.add('pie-figura')
+      p.previousElementSibling!.before(junto)
+      junto.append(junto.nextElementSibling!, p)
+    })
     // La frase que anuncia una tabla o un asiento, y el subtítulo que la precede, no se separan de él.
-    cuerpo.querySelectorAll('p + table, p + [data-asiento]').forEach((el) => {
+    cuerpo.querySelectorAll('p + table, p + [data-asiento], h2 + table, h3 + table').forEach((el) => {
       const frase = el.previousElementSibling!, antes = frase.previousElementSibling
-      if (!frase.textContent!.trim().endsWith(':') || el.querySelectorAll('tr').length > 12) return
+      const titulo = /^H[23]$/.test(frase.tagName)
+      if (!titulo && !frase.textContent!.trim().endsWith(':') || el.querySelectorAll('tr').length > 14) return
       const junto = doc.createElement('div')
       junto.className = 'junto'
       frase.before(junto)
-      junto.append(...(antes && /^H[23]$/.test(antes.tagName) ? [antes] : []), frase, el)
+      junto.append(...(!titulo && antes && /^H[23]$/.test(antes.tagName) ? [antes] : []), frase, el)
     })
 
     cuerpo.querySelectorAll('[data-asiento]').forEach((el) => {
@@ -80,16 +107,26 @@ export function compilar(libro: Libro): Seccion[] {
         rotulo += ` ${ref}`
       }
       el.className = `recuadro ${tipo}`
+      if (tipo === 'bajada') return
       const r = doc.createElement('p')
       r.className = 'rotulo'
       r.textContent = rotulo
       el.prepend(r)
     })
 
+    // «Así no» seguido de «Así sí» (o al revés) se muestran lado a lado.
+    cuerpo.querySelectorAll('.incorrecto + .correcto, .correcto + .incorrecto').forEach((b) => {
+      const a = b.previousElementSibling
+      if (!a?.classList.contains('recuadro')) return
+      const par = doc.createElement('div')
+      par.className = 'comparacion'
+      a.before(par); par.append(a, b)
+    })
+
     // Los párrafos vacíos al final producirían páginas en blanco.
     while (cuerpo.lastElementChild?.tagName === 'P' && vacio(cuerpo.lastElementChild)) cuerpo.lastElementChild.remove()
     const sinTitulo = !cap.titulo.trim()
-    secciones.push({ id: `cap-${cap.id}`, clase: cap.zona, numero: num, titulo: cap.titulo.trim(), cuerpo, enIndice: !sinTitulo && cap.titulo.trim() !== 'Dedicatoria' })
+    secciones.push({ id: `cap-${cap.id}`, clase: cap.zona, numero: num, titulo: cap.titulo.trim(), bajada, cuerpo, enIndice: !sinTitulo && cap.titulo.trim() !== 'Dedicatoria' })
   }
   if (soluciones.length) {
     const cuerpo = aDom('')

@@ -14,6 +14,8 @@ const color = (c: string) => {
   const n = c.match(/[\d.]+/g)?.map(Number) ?? [0, 0, 0]
   return { r: n[0] / 255, g: n[1] / 255, b: n[2] / 255, a: n[3] ?? 1 }
 }
+/** Letra por letra, para que cada una siga en la misma posición que en el texto original. */
+const mayusculas = (t: string) => t.replace(/./gsu, (c) => { const m = c.toLocaleUpperCase('es'); return m.length === c.length ? m : c })
 const esLetra = (c: string | undefined) => !!c && /\p{L}/u.test(c)
 
 export async function exportarPdf(paginas: HTMLElement[], medidas: { ancho: number; alto: number }, titulo: string, autor: string, progreso: (n: number) => void): Promise<Uint8Array> {
@@ -54,7 +56,8 @@ export async function exportarPdf(paginas: HTMLElement[], medidas: { ancho: numb
 
     const escribir = async (texto: string, r: DOMRect, cs: CSSStyleDeclaration, sigue: boolean) => {
       const tam = parseFloat(cs.fontSize), familia = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim()
-      const peso = Number(cs.fontWeight) >= 600 ? 700 : 400, cursiva = cs.fontStyle === 'italic', tab = /tabular/.test(cs.fontVariantNumeric)
+      const cursiva = cs.fontStyle === 'italic', w = Number(cs.fontWeight), tab = /tabular/.test(cs.fontVariantNumeric)
+      const peso = w >= 800 && urlFuente(familia as Familia, 900, cursiva, 'latin') ? 900 : w >= 600 ? 700 : 400
       const c = color(cs.color)
       for (const juego of ['latin', 'latin-ext'] as const) {
         const t = await tipo(familia, peso, cursiva, tab, juego)
@@ -108,7 +111,7 @@ export async function exportarPdf(paginas: HTMLElement[], medidas: { ancho: numb
       }
     }
     const texto = async (nodo: Text, cs: CSSStyleDeclaration) => {
-      const t = nodo.data, rango = document.createRange()
+      const t = cs.textTransform === 'uppercase' ? mayusculas(nodo.data) : nodo.data, rango = document.createRange()
       for (const m of t.matchAll(/\S+/g)) {
         const i = m.index, fin = i + m[0].length, sigue = /\s/.test(t[fin] ?? '')
         rango.setStart(nodo, i); rango.setEnd(nodo, fin)

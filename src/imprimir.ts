@@ -46,6 +46,10 @@ export function armarInterior(libro: Libro): DocumentFragment {
     const ap = el('div', 'apertura')
     if (s.numero && libro.diseno.numerarCapitulos) ap.append(el('span', 'numero-cap', `Capítulo ${s.numero}`))
     if (s.titulo) ap.append(el('h1', '', s.titulo))
+    if (s.bajada) {
+      if (s.bajada.querySelector('img')) ap.classList.add('con-icono')
+      ap.append(document.adoptNode(s.bajada))
+    }
     sec.append(ap)
     const cuerpo = el('div', 'cuerpo')
     cuerpo.append(...document.adoptNode(s.cuerpo).childNodes)

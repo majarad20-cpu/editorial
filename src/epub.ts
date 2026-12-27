@@ -80,8 +80,9 @@ export async function crearEpub(libro: Libro, portadaPng?: Uint8Array): Promise<
     const num = s.numero && libro.diseno.numerarCapitulos ? `Capítulo ${s.numero}` : ''
     const pie = notas.map((t, i) => `<aside epub:type="footnote" id="nota-${i + 1}"><p><a href="#ref-${i + 1}">${i + 1}.</a> ${esc(t)}</p></aside>`).join('')
     const cab = (num ? `<p class="numero-cap">${num}</p>` : '') + (s.titulo ? `<h1>${esc(s.titulo)}</h1>` : '')
+    const bajada = s.bajada ? `<div class="bajada">${aXhtml(s.bajada, guardarImagen)}</div>` : ''
     const archivo = `${s.id}.xhtml`
-    agregar(s.id, archivo, pagina(s.titulo || libro.titulo, `${cab}<div class="cuerpo">${cuerpo}</div>${pie}`))
+    agregar(s.id, archivo, pagina(s.titulo || libro.titulo, `<div class="apertura">${cab}${bajada}</div><div class="cuerpo">${cuerpo}</div>${pie}`))
     if (s.enIndice) entradas.push({ archivo, titulo: num ? `${s.numero}. ${s.titulo}` : s.titulo })
   }
   if (!entradas.length) entradas.push({ archivo: 'titular.xhtml', titulo: libro.titulo })
