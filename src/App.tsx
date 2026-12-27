@@ -1,4 +1,5 @@
 import { createElement, useCallback, useEffect, useRef, useState } from 'react'
+import { BotonApps } from './BotonApps'
 import { guardarLibro, leerLibro } from './datos'
 import type { Libro } from './tipos'
 import { Autor } from './vistas/Autor'
@@ -79,7 +80,7 @@ function Mesa({ id, pestana, avisar }: { id: string; pestana: Pestana; avisar: (
   return (
     <div className="mesa">
       <header className="cabecera">
-        <a href="#biblioteca" className="volver">Biblioteca</a>
+        <div className="acciones"><BotonApps /><a href="#biblioteca" className="volver">Biblioteca</a></div>
         <h1>{libro.titulo}</h1>
         <span className={`guardado ${estado}`} role="status">{{ guardado: 'Guardado', guardando: 'Guardando…', error: 'Sin guardar' }[estado]}</span>
         {createElement('claude-share')}

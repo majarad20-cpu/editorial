@@ -1,6 +1,7 @@
 :root {
   --mesa: #dfe4e8; --panel: #fff; --suave: #f1f4f6; --tinta: #16202b; --gris: #55636f; --linea: #c9d1d8;
   --magenta: #c4155a; --cian: #00748f; --mal: #b3261e; --bien: #1b6b3a;
+  --eco-bg: var(--panel); --eco-ink: var(--tinta); --eco-gris: var(--gris); --eco-line: var(--linea); --eco-hover: var(--suave);
   font: 15px/1.5 Archivo, Arial, sans-serif; color: var(--tinta); color-scheme: light;
 }
 * { box-sizing: border-box; }

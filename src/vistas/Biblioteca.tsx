@@ -1,4 +1,5 @@
 import { createElement, useEffect, useRef, useState } from 'react'
+import { BotonApps } from '../BotonApps'
 import { irA, ruta } from '../App'
 import { almacen, borrarLibro, crearRespaldo, descargar, guardarLibro, leerRespaldo, leerLibro, nombreArchivo, todosLosLibros, type Resumen } from '../datos'
 import { libroEjemplo } from '../ejemplo'
@@ -43,7 +44,7 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
   return (
     <main className="biblioteca">
       <header>
-        <h1>Editorial</h1>
+        <div className="acciones"><BotonApps /><h1>Editorial</h1></div>
         <div className="acciones">
           <button className="b" onClick={() => word.current?.click()}>Importar Word</button>
           <button className="b" onClick={() => { setTrae(true); cuadernos.current?.showModal() }}>Traer de Cuadernos</button>

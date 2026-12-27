@@ -1,0 +1,12 @@
+/* Menú común del ecosistema: el mismo en Enfoque, Atlas, Cuadernos y Editorial */
+.eco-b{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:34px;padding:0 10px;border:1px solid var(--eco-line);border-radius:8px;background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;white-space:nowrap;cursor:pointer}
+.eco-b:hover{background:var(--eco-hover)}
+#eco-menu{position:fixed;inset:auto;margin:0;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;border:1px solid var(--eco-line);border-radius:12px;background:var(--eco-bg);color:var(--eco-ink);box-shadow:0 12px 34px rgb(0 0 0/.24);font-size:14px;line-height:1.35;text-align:left}
+#eco-menu a,#eco-menu .eco-aqui{display:flex;gap:12px;align-items:center;padding:9px 10px;border-radius:8px;color:inherit;text-decoration:none}
+#eco-menu a:hover,#eco-menu a:focus-visible{background:var(--eco-hover)}
+#eco-menu .eco-t{min-width:0}
+#eco-menu b{display:block;font-size:15px;font-weight:700}
+#eco-menu small{display:block;font-size:12.5px;font-weight:400;color:var(--eco-gris)}
+#eco-menu .eco-aqui small:last-child{color:inherit;font-weight:600}
+#eco-menu .eco-i{flex:none;width:36px;height:36px;border-radius:9px;display:grid;place-items:center;box-shadow:inset 0 0 0 1px rgb(128 128 128/.22)}
+#eco-menu hr{height:0;margin:6px 10px;border:0;border-top:1px solid var(--eco-line)}

@@ -29,4 +29,6 @@ Los materiales de Cuadernos (`src/materiales.ts`) llegan por la carpeta «Cuader
 
 Lo que vuelve a la bóveda (`src/hallazgo.ts`) sale por el panel «Enviar a Enfoque»: un título, una idea y el texto seleccionado se guardan como un archivo Markdown nuevo en la carpeta «Notas para Enfoque - por revisar» de Google Drive. En la Bandeja de Enfoque la persona decide si se convierte en nota, siempre con `estado: borrador`. Cuadernos usa la misma carpeta y la misma ficha (`origen`, `fuentes`, `revisado`, `tags`, `creada`).
 
+El botón «Apps» (`src/ecosistema.ts` y `src/ecosistema.css`) es el menú común para pasar entre Enfoque, Atlas, Cuadernos y Editorial. Aquí está el original; las otras tres llevan una copia, así que un cambio debe repetirse en ellas.
+
 Las citas de leyes (`src/leyes.ts`) se reconocen en el texto y abren su artículo en el artefacto Atlas (`#lir-31`). El panel «Leyes» lista las del capítulo; los enlaces nunca pasan al libro. Lo que se copia en Atlas con «Copiar texto» se pega como cita con su fuente al pie. `LEYES` guarda qué artículos existen: hay que rehacer esa lista si Atlas suma normas o artículos. `enlazarLeyes` va copiada también dentro de Cuadernos y Enfoque.
