@@ -21,4 +21,6 @@ npm run build   # deja la app en dist/, lista para publicar como artefacto o en 
 - `src/editor/extensiones.tsx` define los bloques propios del editor (TipTap): recuadros, asientos contables y notas al pie.
 - `src/revision.ts` busca problemas antes de publicar.
 
-El artefacto necesita declarar `db`, `user`, `assets`, `downloads` y `ui` (`claims: all`).
+El artefacto necesita declarar `db`, `user`, `assets`, `downloads`, `ui` (`claims: all`) y `mcp` (conector «Google Drive», herramientas `search_files` y `download_file_content`).
+
+La bóveda (`src/boveda.ts`) se lee desde la carpeta «MATRIZ DE NOTAS» de Google Drive y nunca se modifica. Al insertar, se citan solo los artículos que el texto nombra; el libro recuerda qué notas usó para avisar si cambian.

@@ -1,10 +1,11 @@
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
-import { useRef } from 'react'
+import { closeHistory } from '@tiptap/pm/history'
+import { useEffect, useRef } from 'react'
 import { RECUADROS, type TipoRecuadro } from '../compilar'
 import type { Capitulo, TipoLibro } from '../tipos'
 import { extensiones, insertarImagen } from './extensiones'
 
-export function Editor({ capitulo, tipo, alCambiar, alFallar }: { capitulo: Capitulo; tipo: TipoLibro; alCambiar: (html: string) => void; alFallar: (m: string) => void }) {
+export function Editor({ capitulo, tipo, alCambiar, alFallar, alListo }: { capitulo: Capitulo; tipo: TipoLibro; alCambiar: (html: string) => void; alFallar: (m: string) => void; alListo: (poner?: (html: string) => void) => void }) {
   const cambiar = useRef(alCambiar)
   cambiar.current = alCambiar
   const archivo = useRef<HTMLInputElement>(null)
@@ -13,6 +14,17 @@ export function Editor({ capitulo, tipo, alCambiar, alFallar }: { capitulo: Capi
     editorProps: { attributes: { 'aria-label': 'Texto del capítulo', lang: 'es', spellcheck: 'true' } },
     onUpdate: ({ editor }) => cambiar.current(editor.getHTML()),
   }, [capitulo.id])
+  useEffect(() => {
+    // Lo que viene de la bóveda entra como bloques completos, después del párrafo donde está el cursor.
+    alListo((html) => {
+      ed.view.dispatch(closeHistory(ed.state.tr)) // cada inserción se deshace por separado
+      const { $from } = ed.state.selection, bloque = $from.depth ? $from.node(1) : null
+      const vacio = bloque?.type.name === 'paragraph' && !bloque.content.size
+      const en = bloque ? (vacio ? { from: $from.before(1), to: $from.after(1) } : $from.after(1)) : ed.state.selection.to
+      ed.chain().focus().insertContentAt(en, html).scrollIntoView().run()
+    })
+    return () => alListo(undefined)
+  }, [ed, alListo])
   const s = useEditorState({
     editor: ed,
     selector: ({ editor: e }) => ({

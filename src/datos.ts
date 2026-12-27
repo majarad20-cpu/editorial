@@ -163,6 +163,7 @@ export function leerRespaldo(texto: string): Libro[] {
     return {
       ...base, ...l, tipo, id: nuevoId(),
       diseno: { ...base.diseno, ...l.diseno }, portada: { ...base.portada, ...l.portada }, contrato: { ...base.contrato, ...l.contrato },
+      fuentes: (Array.isArray(l.fuentes) ? l.fuentes : []).filter((f) => typeof f?.titulo === 'string' && typeof f.modificada === 'string'),
       capitulos: l.capitulos.map((c) => ({
         id: nuevoId(), titulo: String(c.titulo ?? ''), html: String(c.html ?? ''),
         zona: ['preliminar', 'cuerpo', 'final'].includes(c.zona) ? c.zona : 'cuerpo',

@@ -7,6 +7,7 @@ interface Capacidades {
   db: { collection(p: string): Coleccion }
   user: { id(): Promise<string | null> }
   assets: { upload(b: Blob): Promise<{ id: string }>; delete(id: string): Promise<unknown> }
+  mcp: { callTool(server: string, tool: string, input: object, o?: object): Promise<{ payload?: unknown }> }
   downloads: { save(x: { filename: string; data: Blob }): Promise<unknown> }
 }
 declare global { interface Window { claude?: { use(n: string): Promise<unknown> } } }

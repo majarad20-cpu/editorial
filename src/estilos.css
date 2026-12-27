@@ -120,6 +120,30 @@ input.titulo-cap:focus-visible { outline: 0; box-shadow: 0 2px var(--cian); }
 .ed-nota .llamada::before { content: counter(nota); }
 .globo { position: absolute; top: 1.8em; left: 50%; translate: -50%; z-index: 8; width: 280px; background: #fff; border: 1px solid var(--linea); border-radius: 4px; box-shadow: 0 8px 24px #16202b40; padding: 12px; display: grid; gap: 8px; font: 14px/1.4 Archivo, sans-serif; }
 
+.escribir.con-boveda { grid-template-columns: 220px minmax(0, 1fr) 360px; }
+.escribir > aside.boveda { background: #fff; border: 0; border-left: 1px solid var(--linea); gap: 14px; padding: 20px; }
+.escribir > .boveda h2 { margin: 0; font-size: 17px; color: var(--tinta); } .boveda h3 { margin: 0; font-size: 16px; line-height: 1.3; }
+.escribir > .boveda .b-texto { margin-left: 0; padding-inline: 0; }
+.boveda > .b-texto, .boveda section > .b { justify-self: start; align-self: flex-start; }
+.boveda [role=status]:empty { display: none; }
+.boveda small { display: block; color: var(--gris); font-size: 13px; font-weight: 400; } .boveda small.descuadra { color: var(--mal); }
+.buscar { display: flex; gap: 8px; } .buscar input { min-width: 0; flex: 1; }
+.boveda ul { list-style: none; margin: 0; padding: 0; } .boveda section { display: grid; gap: 10px; border-top: 1px solid var(--linea); padding-top: 14px; }
+.escribir > .boveda .notas button { display: block; border-radius: 0; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--linea); padding: 9px 4px; line-height: 1.35; } .notas button:hover { background: var(--suave); }
+.usadas { display: grid; gap: 10px; } .usadas li { line-height: 1.35; }
+.nota-boveda { display: grid; gap: 12px; } .nota-boveda dl { margin: 0; font-size: 14px; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.nota-boveda dt { font-weight: 600; margin-top: 6px; } .nota-boveda dd { margin: 0; color: #44515c; } .nota-boveda dd span { display: block; margin-bottom: 4px; }
+.partes li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 10px; align-items: baseline; border-top: 1px solid var(--linea); padding: 8px 0; } .partes li.menor { padding-left: 14px; }
+.escribir > .boveda .partes button { width: auto; display: inline; background: none; } .partes .ver { background: none; border: 0; padding: 0; text-align: left; line-height: 1.35; font-weight: 600; } .partes .menor .ver { font-weight: 400; } .partes .ver:hover { text-decoration: underline; }
+.muestra { grid-column: 1 / -1; font: 15px/1.5 Literata, Georgia, serif; overflow-x: auto; overflow-wrap: anywhere; }
+.muestra > :is(h2, h3):first-child { display: none; } .muestra :is(h2, h3) { font-size: 15px; margin: .8em 0 .3em; color: inherit; } .muestra p { margin: 0 0 .6em; } .muestra :is(ul, ol) { list-style: disc; padding-left: 1.3em; margin: 0 0 .6em; } .muestra ol { list-style: decimal; } .muestra .muestra li, .muestra li { display: list-item; border: 0; padding: 0; }
+.muestra table { border-collapse: collapse; font-size: 13px; } .muestra :is(th, td) { border: 1px solid var(--linea); padding: 4px 6px; text-align: left; vertical-align: top; overflow-wrap: normal; }
+.muestra [data-recuadro] { background: var(--suave); padding: 8px 12px; margin-bottom: .6em; }
+@media (max-width: 1150px) {
+  .escribir { position: relative; } .escribir.con-boveda { grid-template-columns: 260px minmax(0, 1fr); }
+  .escribir > aside.boveda { position: absolute; inset: 0 0 0 auto; width: min(380px, 100%); z-index: 20; box-shadow: -8px 0 24px #16202b30; }
+}
+
 /* Panel y vista */
 .dos { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 0; }
 .panel { background: var(--panel); border-right: 1px solid var(--linea); padding: 22px 22px 60px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
@@ -150,6 +174,8 @@ input.titulo-cap:focus-visible { outline: 0; box-shadow: 0 2px var(--cian); }
   .cabecera { position: sticky; top: 0; z-index: 10; padding-inline: 16px; }
   .escribir, .dos { grid-template-columns: minmax(0, 1fr); }
   .escribir > aside { border: 0; border-bottom: 1px solid var(--linea); max-height: 38dvh; gap: 14px; }
+  .escribir.con-boveda { grid-template-columns: minmax(0, 1fr); }
+  .escribir > aside.boveda { position: fixed; inset: 0; width: 100%; max-height: none; border: 0; }
   .panel { border: 0; } .hoja { padding: 0 0 60px; overflow: visible; }
   .hoja-cabeza { margin-top: 0; padding: 24px 18px 12px; } .barra { padding-inline: 12px; flex-wrap: nowrap; overflow-x: auto; position: static; } .barra > * { flex: none; }
   .tiptap { padding-inline: 18px; } .maqueta { height: 80dvh; } .lienzo { padding: 24px 12px; } .formulario { padding-inline: 18px; } .biblioteca { padding: 26px 18px; }
