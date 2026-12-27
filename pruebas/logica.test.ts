@@ -92,3 +92,18 @@ describe('EPUB', () => {
     }
   })
 })
+describe('tablas', () => {
+  const tabla = (...f: string[][]) => `<p>Así queda:</p><table><tbody>${f.map((r, i) => `<tr>${r.map((x) => (i ? `<td><p>${x}</p></td>` : `<th><p>${x}</p></th>`)).join('')}</tr>`).join('')}</tbody></table>`
+  const ver = (h: string) => { const l = libroEjemplo(); l.capitulos = [{ id: 'a', zona: 'cuerpo', titulo: 'T', html: h }]; return compilar(l)[0].cuerpo }
+  it('alinea las cifras y deja los códigos y los textos como están', () => {
+    const c = ver(tabla(['Concepto', 'Código', 'Valor', 'Nota'], ['IVA', '89', '1.330.000', 'sí'], ['Tasa', '115', '−0,25 %', '2 días'], ['Vacío', '', '', '']))
+    expect([...c.querySelectorAll('tr')].map((f) => [...f.children].map((x) => x.classList.contains('cifra')))).toEqual(Array(4).fill([false, false, true, false]))
+    expect(c.querySelector('.junto')!.textContent).toContain('Así queda:Concepto')
+  })
+  it('mantiene juntos el subtítulo, la frase y la tabla, salvo si es larga', () => {
+    const f = [['a', 'b'], ['c', 'd']]
+    expect(ver('<h2>Sub</h2>' + tabla(...f)).querySelector('.junto')!.children.length).toBe(3)
+    expect(ver(tabla(...Array(13).fill(['a', 'b']))).querySelector('.junto')).toBeNull()
+  })
+  it('no toca las tablas con celdas unidas', () => expect(ver('<table><tbody><tr><td colspan="2"><p>1.000</p></td></tr><tr><td><p>a</p></td><td><p>1.000</p></td></tr></tbody></table>').querySelector('.cifra')).toBeNull())
+})

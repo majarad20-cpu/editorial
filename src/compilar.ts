@@ -19,6 +19,17 @@ export function aDom(html: string): HTMLElement {
 
 const vacio = (el: Element) => !el.textContent?.trim() && !el.querySelector('img,[data-asiento],hr,[data-nota]')
 
+const CIFRA = /^[−–-]?\s?\$?\s?\d[\d.]*(,\d+)?(\s?%)?$/
+/** Marca las columnas de cifras para alinearlas a la derecha. Los códigos sueltos, como 502 o 33, no cuentan como cifras. */
+function alinearCifras(tabla: HTMLTableElement) {
+  const filas = [...tabla.rows]
+  if (tabla.querySelector('[colspan]:not([colspan="1"]),[rowspan]:not([rowspan="1"])')) return
+  for (let c = 1; c < (filas[0]?.cells.length ?? 0); c++) {
+    const textos = filas.filter((f) => f.cells[c]?.tagName === 'TD').map((f) => f.cells[c].textContent!.replace(/\u00a0/g, ' ').trim()).filter(Boolean)
+    if (textos.length && textos.every((t) => CIFRA.test(t)) && textos.some((t) => /[.,%]/.test(t))) filas.forEach((f) => f.cells[c]?.classList.add('cifra'))
+  }
+}
+
 /** Convierte los capítulos guardados en secciones listas para PDF o EPUB. */
 export function compilar(libro: Libro): Seccion[] {
   const secciones: Seccion[] = []
@@ -30,6 +41,17 @@ export function compilar(libro: Libro): Seccion[] {
     const doc = cuerpo.ownerDocument
     if (cap.zona !== 'cuerpo' && vacio(cuerpo)) continue // preliminares y finales sin escribir no se imprimen
     const num = cap.zona === 'cuerpo' ? ++n : undefined
+
+    cuerpo.querySelectorAll('table').forEach(alinearCifras)
+    // La frase que anuncia una tabla o un asiento, y el subtítulo que la precede, no se separan de él.
+    cuerpo.querySelectorAll('p + table, p + [data-asiento]').forEach((el) => {
+      const frase = el.previousElementSibling!, antes = frase.previousElementSibling
+      if (!frase.textContent!.trim().endsWith(':') || el.querySelectorAll('tr').length > 12) return
+      const junto = doc.createElement('div')
+      junto.className = 'junto'
+      frase.before(junto)
+      junto.append(...(antes && /^H[23]$/.test(antes.tagName) ? [antes] : []), frase, el)
+    })
 
     cuerpo.querySelectorAll('[data-asiento]').forEach((el) => {
       asientoN++

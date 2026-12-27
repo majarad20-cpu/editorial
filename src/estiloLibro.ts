@@ -27,6 +27,9 @@ th { border-bottom: 1.2pt solid ${ac}; font-weight: 700; }
 td p, th p { margin: 0; }
 tr, table.entera { break-inside: avoid; }
 .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; width: 20%; }
+.cifra { text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+td.cifra { white-space: nowrap; }
+.junto { break-inside: avoid; }
 .asiento { margin: 0; }
 .asiento-numerado { margin: 1em 0; break-inside: avoid; }
 .rotulo-asiento { font-family: ${respaldo(d.fuenteTitulos)}; font-weight: 700; font-size: .85em; color: ${ac}; margin: 0; text-indent: 0; }
