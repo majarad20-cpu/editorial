@@ -21,10 +21,12 @@ npm run build   # deja la app en dist/, lista para publicar como artefacto o en 
 - `src/editor/extensiones.tsx` define los bloques propios del editor (TipTap): recuadros, asientos contables y notas al pie.
 - `src/revision.ts` busca problemas antes de publicar.
 
-El artefacto necesita declarar `db`, `user`, `assets`, `downloads`, `ui` (`claims: all`) y `mcp` (conector «Google Drive», herramientas `search_files` y `download_file_content`).
+El artefacto necesita declarar `db`, `user`, `assets`, `downloads`, `ui` (`claims: all`) y `mcp` (conector «Google Drive», herramientas `search_files`, `download_file_content` y `create_file`).
 
 La bóveda (`src/boveda.ts`) se lee desde la carpeta «MATRIZ DE NOTAS» de Google Drive y nunca se modifica. Al insertar, se citan solo los artículos que el texto nombra; el libro recuerda qué notas usó para avisar si cambian.
 
 Los materiales de Cuadernos (`src/materiales.ts`) llegan por la carpeta «Cuadernos - materiales para Editorial» de Google Drive: un archivo HTML por publicación o material, con una ficha en la etiqueta `cuadernos-editorial`. Cada `h1` es un capítulo. Editorial solo los lee; `src/drive.ts` reúne esa lectura.
+
+Lo que vuelve a la bóveda (`src/hallazgo.ts`) sale por el panel «Enviar a Enfoque»: un título, una idea y el texto seleccionado se guardan como un archivo Markdown nuevo en la carpeta «Notas para Enfoque - por revisar» de Google Drive. En la Bandeja de Enfoque la persona decide si se convierte en nota, siempre con `estado: borrador`. Cuadernos usa la misma carpeta y la misma ficha (`origen`, `fuentes`, `revisado`, `tags`, `creada`).
 
 Las citas de leyes (`src/leyes.ts`) se reconocen en el texto y abren su artículo en el artefacto Atlas (`#lir-31`). El panel «Leyes» lista las del capítulo; los enlaces nunca pasan al libro. Lo que se copia en Atlas con «Copiar texto» se pega como cita con su fuente al pie. `LEYES` guarda qué artículos existen: hay que rehacer esa lista si Atlas suma normas o artículos. `enlazarLeyes` va copiada también dentro de Cuadernos y Enfoque.

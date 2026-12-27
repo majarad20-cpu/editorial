@@ -1,4 +1,5 @@
 import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { DOMSerializer } from '@tiptap/pm/model'
 import { closeHistory } from '@tiptap/pm/history'
 import { useEffect, useRef } from 'react'
 import { RECUADROS, type TipoRecuadro } from '../compilar'
@@ -7,7 +8,10 @@ import { textoDeAtlas } from '../leyes'
 import type { Capitulo, TipoLibro } from '../tipos'
 import { extensiones, insertarImagen } from './extensiones'
 
-export function Editor({ capitulo, tipo, alCambiar, avisar, alListo }: { capitulo: Capitulo; tipo: TipoLibro; alCambiar: (html: string) => void; avisar: (m: string) => void; alListo: (poner?: (html: string) => void) => void }) {
+/** Avisa el texto seleccionado, ahora y cada vez que cambia. Sigue valiendo aunque el foco pase a un panel. Devuelve cómo dejar de avisar. */
+export type MirarSeleccion = (ver: (html: string) => void) => () => void
+
+export function Editor({ capitulo, tipo, alCambiar, avisar, alListo }: { capitulo: Capitulo; tipo: TipoLibro; alCambiar: (html: string) => void; avisar: (m: string) => void; alListo: (poner?: (html: string) => void, mirar?: MirarSeleccion) => void }) {
   const cambiar = useRef(alCambiar)
   cambiar.current = alCambiar
   const ponerBloques = useRef<(html: string) => void>(() => {})
@@ -33,7 +37,16 @@ export function Editor({ capitulo, tipo, alCambiar, avisar, alListo }: { capitul
       const en = bloque ? (vacio ? { from: $from.before(1), to: $from.after(1) } : $from.after(1)) : ed.state.selection.to
       ed.chain().focus().insertContentAt(en, html).scrollIntoView().run()
     }
-    alListo((html) => ponerBloques.current(html))
+    alListo((html) => ponerBloques.current(html), (ver) => {
+      const leer = () => {
+        const d = document.createElement('div')
+        if (!ed.state.selection.empty) d.append(DOMSerializer.fromSchema(ed.schema).serializeFragment(ed.state.selection.content().content))
+        ver(d.innerHTML)
+      }
+      leer()
+      ed.on('transaction', leer)
+      return () => { ed.off('transaction', leer) }
+    })
     return () => alListo(undefined)
   }, [ed, alListo])
   const s = useEditorState({
