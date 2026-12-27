@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef } from 'react'
 import { dibujarFrente } from '../portada'
-import type { Libro } from '../tipos'
+import type { Resumen } from '../datos'
 
 export function Campo({ rotulo, ayuda, children }: { rotulo: string; ayuda?: React.ReactNode; children: (id: string) => React.ReactNode }) {
   const id = useId()
@@ -22,7 +22,7 @@ export function Opcion({ rotulo, valor, alCambiar }: { rotulo: string; valor: bo
   return <label className="opcion"><input type="checkbox" checked={valor} onChange={(e) => alCambiar(e.target.checked)} />{rotulo}</label>
 }
 
-export function Tapa({ libro, ancho }: { libro: Libro; ancho: number }) {
+export function Tapa({ libro, ancho }: { libro: Resumen; ancho: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const clave = JSON.stringify([libro.titulo, libro.subtitulo, libro.autor, libro.sello, libro.diseno.formato, libro.portada])
   useEffect(() => {

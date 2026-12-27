@@ -17,12 +17,15 @@ li p { margin-bottom: .2em; }
 blockquote { margin: 1em 1.8em; font-size: .95em; }
 hr { border: 0; margin: 1.3em 0; text-align: center; height: 1em; }
 hr::after { content: "*  *  *"; letter-spacing: .3em; }
+.separador { text-align: center; letter-spacing: .3em; text-indent: 0; margin: 1.3em 0; }
+.separador + p { text-indent: 0; }
 img { display: block; max-width: 100%; height: auto; margin: 1em auto; }
 a { color: inherit; }
 table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: .92em; line-height: 1.3; }
 th, td { border-bottom: .5pt solid #9aa3aa; padding: .4em .5em; text-align: left; vertical-align: top; hyphens: none; }
 th { border-bottom: 1.2pt solid ${ac}; font-weight: 700; }
 td p, th p { margin: 0; }
+tr, table.entera { break-inside: avoid; }
 .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; width: 20%; }
 .asiento { margin: 0; }
 .asiento-numerado { margin: 1em 0; break-inside: avoid; }
@@ -60,12 +63,14 @@ export function estiloImpreso(d: Diseno): string {
   return `
 @page { size: ${f.ancho}mm ${f.alto}mm; margin: ${m.sup}mm ${m.ext}mm ${m.inf}mm ${m.int}mm;
   @footnote { border-top: .5pt solid #777; padding-top: 4pt; margin-top: 8pt; } }
-@page :left { margin-left: ${m.ext}mm; margin-right: ${m.int}mm;
-  @top-left { content: string(libro); ${cab} } @bottom-left { content: counter(page); ${cab} } }
-@page :right { margin-left: ${m.int}mm; margin-right: ${m.ext}mm;
-  @top-right { content: string(capitulo); ${cab} } @bottom-right { content: counter(page); ${cab} } }
+@page :left { margin-left: ${m.ext}mm; margin-right: ${m.int}mm; }
+@page :right { margin-left: ${m.int}mm; margin-right: ${m.ext}mm; }
+.folio, .cabecera { position: absolute; ${cab} line-height: 1.2; white-space: nowrap; }
+.folio { bottom: ${m.inf * 0.45}mm; }
+.cabecera { top: ${m.sup * 0.45}mm; }
+.izq { left: ${m.ext}mm; }
+.der { right: ${m.ext}mm; }
 html { font-family: ${respaldo(d.fuente)}; font-size: ${d.cuerpo}pt; line-height: ${d.interlinea}; color: #111; }
-.para-cabecera { string-set: libro content(text); position: absolute; visibility: hidden; height: 0; overflow: hidden; }
 section { break-before: page; }
 section.titular, section.primera { break-before: right; }
 /* Paged.js justifica la última línea de todo lo que se corta entre páginas, y las cajas se lo heredan a su contenido. */
@@ -73,7 +78,7 @@ section.titular, section.primera { break-before: right; }
 section.cuerpo-libro { text-align: justify; hyphens: auto; }
 ${d.aperturaDerecha ? 'section.cap-cuerpo { break-before: right; }' : ''}
 .apertura { padding-top: 14%; margin-bottom: 2.2em; }
-.apertura h1 { string-set: capitulo content(text); font-size: 2.1em; margin: 0; }
+.apertura h1 { font-size: 2.1em; margin: 0; }
 .falsa { padding-top: 38%; text-align: center; font-size: 1.3em; }
 .titular { text-align: center; }
 .titular .autor { padding-top: 18%; font-size: 1.2em; text-indent: 0; }
@@ -88,11 +93,14 @@ ${d.aperturaDerecha ? 'section.cap-cuerpo { break-before: right; }' : ''}
 .indice a { display: flex; text-decoration: none; gap: .6em; }
 .indice a .n { min-width: 1.4em; font-weight: 700; }
 .indice a .t { flex: 1; }
-.indice a::after { content: target-counter(attr(href), page); font-variant-numeric: tabular-nums; }
+.indice a .p { min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
 .nota-pie { float: footnote; font-size: .8em; line-height: 1.3; text-align: left; text-indent: 0; }
-.nota-pie::footnote-call { content: counter(footnote); font-size: .68em; vertical-align: super; line-height: 0; }
-.nota-pie::footnote-marker { content: counter(footnote-marker) ". "; }
-${d.capitular ? `.con-capitular::first-letter { float: left; font-size: 3.35em; line-height: .78; padding: .06em .07em 0 0; }` : ''}
+.llamada-nota { font-size: .68em; vertical-align: super; line-height: 0; }
+.nota-pie::footnote-call { content: ""; }
+.nota-pie::footnote-marker { content: ""; }
+${d.capitular ? `.capitular { float: left; font-size: 3.35em; line-height: .78; padding: .06em .07em 0 0; }` : ''}
 ${estiloContenido(d)}
+li { list-style: none; position: relative; }
+.vineta { position: absolute; right: 100%; margin-right: .5em; white-space: nowrap; }
 `
 }

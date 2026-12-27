@@ -4,13 +4,15 @@ import { contarPalabras } from '../compilar'
 import { Editor } from '../editor/Editor'
 import { nuevoId, type Capitulo, type Zona } from '../tipos'
 
+/** Qué capítulo estaba abierto en cada libro, para volver a él al cambiar de pestaña. */
+export const capituloAbierto = new Map<string, string>()
 const ZONAS: Record<Zona, string> = { preliminar: 'Antes del texto', cuerpo: 'Capítulos', final: 'Después del texto' }
 
 export function Escribir({ libro, cambiar, avisar }: PropsVista) {
-  const [sel, setSel] = useState(() => sessionStorage.getItem(`cap-${libro.id}`) ?? '')
+  const [sel, setSel] = useState(() => capituloAbierto.get(libro.id) ?? '')
   const cap = libro.capitulos.find((c) => c.id === sel) ?? libro.capitulos.find((c) => c.zona === 'cuerpo') ?? libro.capitulos[0]
   const [borrando, setBorrando] = useState('')
-  const elegir = (id: string) => { setSel(id); setBorrando(''); sessionStorage.setItem(`cap-${libro.id}`, id) }
+  const elegir = (id: string) => { setSel(id); setBorrando(''); capituloAbierto.set(libro.id, id) }
   const poner = (id: string, d: Partial<Capitulo>) => cambiar((l) => ({ ...l, capitulos: l.capitulos.map((c) => (c.id === id ? { ...c, ...d } : c)) }))
   const agregar = (zona: Zona) => { const c = { id: nuevoId(), zona, titulo: '', html: '' }; cambiar((l) => ({ ...l, capitulos: [...l.capitulos, c] })); elegir(c.id) }
   const mover = (id: string, paso: number) => cambiar((l) => {

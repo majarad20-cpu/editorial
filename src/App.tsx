@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createElement, useCallback, useEffect, useRef, useState } from 'react'
 import { guardarLibro, leerLibro } from './datos'
 import type { Libro } from './tipos'
 import { Autor } from './vistas/Autor'
@@ -14,19 +14,21 @@ export type Pestana = keyof typeof PESTANAS
 export interface PropsVista { libro: Libro; cambiar: (c: (l: Libro) => Libro) => void; avisar: (m: string) => void; guardarYa: () => Promise<void> }
 
 const leerRuta = () => {
-  const [, id, p] = location.hash.slice(1).split('/')
-  return { id: id || '', pestana: (p in PESTANAS ? p : 'escribir') as Pestana }
+  // El visor de artefactos solo admite anclas simples, sin barras.
+  const [, id = '', p = ''] = /^#libro-(\w+)-(\w+)$/.exec(location.hash) ?? []
+  return { id, pestana: (p in PESTANAS ? p : 'escribir') as Pestana }
 }
-export const irA = (id: string, p: Pestana = 'escribir') => { location.hash = `/${id}/${p}` }
+export const ruta = (id: string, p: Pestana = 'escribir') => `#libro-${id}-${p}`
+export const irA = (id: string, p: Pestana = 'escribir') => { location.hash = ruta(id, p) }
 
 export function App() {
-  const [ruta, setRuta] = useState(leerRuta)
+  const [donde, setRuta] = useState(leerRuta)
   const [mensaje, setMensaje] = useState('')
   useEffect(() => { const f = () => setRuta(leerRuta()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f) }, [])
   useEffect(() => { if (!mensaje) return; const t = setTimeout(() => setMensaje(''), 7000); return () => clearTimeout(t) }, [mensaje])
   return (
     <>
-      {ruta.id ? <Mesa key={ruta.id} id={ruta.id} pestana={ruta.pestana} avisar={setMensaje} /> : <Biblioteca avisar={setMensaje} />}
+      {donde.id ? <Mesa key={donde.id} id={donde.id} pestana={donde.pestana} avisar={setMensaje} /> : <Biblioteca avisar={setMensaje} />}
       <div className="aviso-flotante" role="status">{mensaje && <p>{mensaje} <button className="b-texto" onClick={() => setMensaje('')}>Cerrar</button></p>}</div>
     </>
   )
@@ -35,6 +37,7 @@ export function App() {
 function Mesa({ id, pestana, avisar }: { id: string; pestana: Pestana; avisar: (m: string) => void }) {
   const [libro, setLibro] = useState<Libro | null | undefined>()
   const [estado, setEstado] = useState<'guardado' | 'guardando' | 'error'>('guardado')
+  const [fallo, setFallo] = useState('')
   const pendiente = useRef<Libro | null>(null)
   const reloj = useRef<ReturnType<typeof setTimeout>>(undefined)
 
@@ -45,10 +48,10 @@ function Mesa({ id, pestana, avisar }: { id: string; pestana: Pestana; avisar: (
     try {
       await guardarLibro(l)
       if (pendiente.current === l) { pendiente.current = null; setEstado('guardado') }
-    } catch { setEstado('error'); throw new Error('No se pudo guardar. Descarga un respaldo antes de cerrar.') }
+    } catch (e) { setEstado('error'); throw e }
   }, [])
 
-  useEffect(() => { leerLibro(id).then((l) => setLibro(l ?? null), () => setLibro(null)) }, [id])
+  useEffect(() => { leerLibro(id).then((l) => setLibro(l ?? null), (e) => setFallo(e.message)) }, [id])
   useEffect(() => {
     const salir = () => { guardarYa().catch(() => {}) }
     const cerrar = (e: BeforeUnloadEvent) => { if (pendiente.current) { salir(); e.preventDefault() } }
@@ -66,20 +69,22 @@ function Mesa({ id, pestana, avisar }: { id: string; pestana: Pestana; avisar: (
     })
     setEstado('guardando')
     clearTimeout(reloj.current)
-    reloj.current = setTimeout(() => { guardarYa().catch((e) => avisar(e.message)) }, 600)
+    reloj.current = setTimeout(() => { guardarYa().catch((e) => avisar(e.message)) }, 1200)
   }, [guardarYa, avisar])
 
+  if (fallo) return <div className="cargando"><p>{fallo}</p><a className="b" href="#biblioteca">Volver a la biblioteca</a></div>
   if (libro === undefined) return <p className="cargando">Abriendo el libro…</p>
-  if (libro === null) return <div className="cargando"><p>Este libro no está en este navegador.</p><a className="b" href="#">Volver a la biblioteca</a></div>
+  if (libro === null) return <div className="cargando"><p>Este libro no está en tu biblioteca.</p><a className="b" href="#biblioteca">Volver a la biblioteca</a></div>
   const Vista = { escribir: Escribir, diseno: DisenoVista, portada: PortadaVista, ficha: Ficha, autor: Autor, publicar: Publicar }[pestana]
   return (
     <div className="mesa">
       <header className="cabecera">
-        <a href="#" className="volver">Biblioteca</a>
+        <a href="#biblioteca" className="volver">Biblioteca</a>
         <h1>{libro.titulo}</h1>
         <span className={`guardado ${estado}`} role="status">{{ guardado: 'Guardado', guardando: 'Guardando…', error: 'Sin guardar' }[estado]}</span>
+        {createElement('claude-share')}
         <nav aria-label="Secciones del libro">
-          {(Object.keys(PESTANAS) as Pestana[]).map((p) => <a key={p} href={`#/${id}/${p}`} aria-current={p === pestana ? 'page' : undefined}>{PESTANAS[p]}</a>)}
+          {(Object.keys(PESTANAS) as Pestana[]).map((p) => <a key={p} href={ruta(id, p)} aria-current={p === pestana ? 'page' : undefined}>{PESTANAS[p]}</a>)}
         </nav>
       </header>
       <Vista libro={libro} cambiar={cambiar} avisar={avisar} guardarYa={guardarYa} />

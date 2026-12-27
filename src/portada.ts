@@ -1,7 +1,8 @@
 import { PDFDocument } from 'pdf-lib'
 import { cargarFuentes } from './fuentes'
 import { isbnValido, limpiarIsbn, modulosEan13 } from './isbn'
-import { FORMATOS, type Libro } from './tipos'
+import type { Resumen } from './datos'
+import { FORMATOS } from './tipos'
 
 type Ctx = CanvasRenderingContext2D
 const PT = 72 / 25.4
@@ -40,7 +41,7 @@ function cargarImagen(src: string) {
 }
 
 /** Dibuja el frente. Unidades en mm; `sang` amplía el fondo hacia arriba, abajo y la derecha. */
-function frente(ctx: Ctx, l: Libro, W: number, H: number, sang: number, img?: HTMLImageElement) {
+function frente(ctx: Ctx, l: Resumen, W: number, H: number, sang: number, img?: HTMLImageElement) {
   const p = l.portada, m = W * 0.09
   ctx.save()
   ctx.beginPath(); ctx.rect(0, -sang, W + sang, H + 2 * sang); ctx.clip()
@@ -126,10 +127,10 @@ function barras(ctx: Ctx, isbn: string, x: number, y: number) {
   ctx.textAlign = 'left'
 }
 
-export const anchoLomo = (l: Libro) => ((l.paginas ?? 0) / 2) * l.portada.grosorHoja
-const medidas = (l: Libro) => FORMATOS[l.diseno.formato] ?? FORMATOS['170x240']
+export const anchoLomo = (l: Resumen) => ((l.paginas ?? 0) / 2) * l.portada.grosorHoja
+const medidas = (l: Resumen) => FORMATOS[l.diseno.formato] ?? FORMATOS['170x240']
 
-async function preparar(l: Libro) {
+async function preparar(l: Resumen) {
   await cargarFuentes([l.portada.fuente, 'Archivo'])
   await document.fonts.load('600 16px "Archivo"')
   return l.portada.composicion === 'imagen' && l.portada.imagen ? cargarImagen(l.portada.imagen) : undefined
@@ -140,7 +141,7 @@ function lienzo(w: number, h: number) {
   return c
 }
 
-export async function dibujarFrente(l: Libro, anchoPx: number): Promise<HTMLCanvasElement> {
+export async function dibujarFrente(l: Resumen, anchoPx: number): Promise<HTMLCanvasElement> {
   const img = await preparar(l), { ancho, alto } = medidas(l), e = anchoPx / ancho
   const c = lienzo(anchoPx, alto * e), ctx = c.getContext('2d')!
   ctx.scale(c.width / ancho, c.height / alto)
@@ -149,7 +150,7 @@ export async function dibujarFrente(l: Libro, anchoPx: number): Promise<HTMLCanv
 }
 
 /** Contraportada + lomo + frente, con sangrado. */
-export async function dibujarExtendida(l: Libro, pxPorMm: number): Promise<HTMLCanvasElement> {
+export async function dibujarExtendida(l: Resumen, pxPorMm: number): Promise<HTMLCanvasElement> {
   const img = await preparar(l), { ancho: W, alto: H } = medidas(l), s = l.portada.sangrado, lomo = anchoLomo(l), p = l.portada
   const c = lienzo((2 * W + lomo + 2 * s) * pxPorMm, (H + 2 * s) * pxPorMm), ctx = c.getContext('2d')!
   ctx.scale(pxPorMm, pxPorMm); ctx.translate(s, s)
@@ -180,7 +181,7 @@ export const aPng = (c: HTMLCanvasElement) =>
   new Promise<Uint8Array>((ok, mal) => c.toBlob(async (b) => (b ? ok(new Uint8Array(await b.arrayBuffer())) : mal(new Error('No se pudo generar la imagen.'))), 'image/png'))
 
 /** PDF de la tapa abierta a 300 ppp, con caja de corte y de sangrado para la imprenta. */
-export async function pdfPortada(l: Libro): Promise<Uint8Array> {
+export async function pdfPortada(l: Resumen): Promise<Uint8Array> {
   const c = await dibujarExtendida(l, 300 / 25.4)
   const pdf = await PDFDocument.create()
   const img = await pdf.embedPng(await aPng(c))

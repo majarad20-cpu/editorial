@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
-import { irA } from '../App'
-import { borrarLibro, crearRespaldo, descargar, guardarLibro, leerRespaldo, nombreArchivo, todosLosLibros } from '../datos'
+import { createElement, useEffect, useRef, useState } from 'react'
+import { irA, ruta } from '../App'
+import { almacen, borrarLibro, crearRespaldo, descargar, guardarLibro, leerRespaldo, leerLibro, nombreArchivo, todosLosLibros, type Resumen } from '../datos'
 import { libroEjemplo } from '../ejemplo'
 import { crearLibro, PLANTILLAS } from '../plantillas'
 import type { Libro, TipoLibro } from '../tipos'
@@ -8,15 +8,22 @@ import { importarWord } from '../word'
 import { Tapa } from './comunes'
 
 export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
-  const [libros, setLibros] = useState<Libro[] | null>(null)
-  const [borrar, setBorrar] = useState<Libro | null>(null)
+  const [libros, setLibros] = useState<Resumen[] | null>(null)
+  const [borrar, setBorrar] = useState<Resumen | null>(null)
+  const [nube, setNube] = useState(false)
+  const [fallo, setFallo] = useState('')
   const [manuscrito, setManuscrito] = useState<Pick<Libro, 'titulo' | 'capitulos'> | null>(null)
   const nuevo = useRef<HTMLDialogElement>(null), confirma = useRef<HTMLDialogElement>(null)
   const word = useRef<HTMLInputElement>(null), respaldo = useRef<HTMLInputElement>(null)
-  const recargar = () => todosLosLibros().then(setLibros, () => { setLibros([]); avisar('Este navegador no permite guardar libros. Prueba fuera del modo privado.') })
-  useEffect(() => { recargar() }, [])
+  const recargar = () => { setFallo(''); return todosLosLibros().then(setLibros, (e) => setFallo(e.message)) }
+  useEffect(() => { recargar(); almacen().then((a) => setNube(a.nube)) }, [])
 
   const intentar = async (f: () => Promise<unknown>) => { try { await f() } catch (e) { avisar((e as Error).message) } }
+  const respaldar = (ids: string[], nombre: string) => intentar(async () => {
+    const lista: Libro[] = []
+    for (const id of ids) { const l = await leerLibro(id); if (l) lista.push(l) }
+    await descargar(await crearRespaldo(lista), nombre)
+  })
   const crear = (l: Libro) => intentar(async () => { await guardarLibro(l); irA(l.id) })
   const traerWord = (f: File) => intentar(async () => {
     setManuscrito({ titulo: f.name.replace(/\.docx$/i, ''), capitulos: await importarWord(f) })
@@ -37,8 +44,10 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
         <div className="acciones">
           <button className="b" onClick={() => word.current?.click()}>Importar Word</button>
           <button className="b primario" onClick={() => nuevo.current?.showModal()}>Nuevo libro</button>
+          {createElement('claude-share')}
         </div>
       </header>
+      {fallo ? <div className="vacia"><p>{fallo}</p><div className="acciones"><button className="b" onClick={recargar}>Reintentar</button></div></div> : !libros && <p>Abriendo tu biblioteca…</p>}
       {libros?.length === 0 && (
         <section className="vacia">
           <h2>Tu primer libro empieza aquí</h2>
@@ -50,10 +59,10 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
         <ul className="estante">
           {libros.map((l) => (
             <li key={l.id}>
-              <a href={`#/${l.id}/escribir`}><Tapa libro={l} ancho={190} /><strong>{l.titulo}</strong></a>
+              <a href={ruta(l.id)}><Tapa libro={l} ancho={190} /><strong>{l.titulo}</strong></a>
               <p>{l.autor || 'Sin autor'}<br />{l.estado}</p>
               <div className="acciones">
-                <button className="b-texto" onClick={() => descargar(new Blob([crearRespaldo([l])], { type: 'application/json' }), `${nombreArchivo(l.titulo)}.respaldo.json`)}>Respaldar</button>
+                <button className="b-texto" onClick={() => respaldar([l.id], `${nombreArchivo(l.titulo)}.respaldo.json`)}>Respaldar</button>
                 <button className="b-texto" onClick={() => { setBorrar(l); confirma.current?.showModal() }}>Eliminar</button>
               </div>
             </li>
@@ -61,9 +70,9 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
         </ul>
       )}
       <footer>
-        <p>Los libros se guardan solo en este navegador. Descarga un respaldo de vez en cuando, sobre todo antes de borrar los datos del navegador o cambiar de equipo.</p>
+        <p>{nube ? 'Tus libros se guardan en tu cuenta de Claude y los puedes abrir desde cualquier equipo. Nadie más ve tu biblioteca, aunque compartas la app.' : 'Los libros se guardan solo en este navegador. Descarga un respaldo de vez en cuando, sobre todo antes de borrar los datos del navegador o cambiar de equipo.'}</p>
         <div className="acciones">
-          {!!libros?.length && <button className="b" onClick={() => descargar(new Blob([crearRespaldo(libros)], { type: 'application/json' }), `editorial-${new Date().toISOString().slice(0, 10)}.respaldo.json`)}>Respaldar todo</button>}
+          {!!libros?.length && <button className="b" onClick={() => respaldar(libros.map((l) => l.id), 'editorial.respaldo.json')}>Respaldar todo</button>}
           <button className="b" onClick={() => respaldo.current?.click()}>Recuperar respaldo</button>
           {!!libros?.length && <button className="b" onClick={() => crear(libroEjemplo())}>Abrir libro de ejemplo</button>}
         </div>
@@ -82,7 +91,7 @@ export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
       </dialog>
       <dialog ref={confirma} aria-labelledby="t-borrar">
         <h2 id="t-borrar">¿Eliminar «{borrar?.titulo}»?</h2>
-        <p>Se borra de este navegador y no se puede deshacer. Si tienes dudas, descarga antes un respaldo.</p>
+        <p>Se borra de tu biblioteca y no se puede deshacer. Si tienes dudas, descarga antes un respaldo.</p>
         <form method="dialog" className="acciones"><button className="b">Cancelar</button><button className="b peligro" onClick={() => borrar && intentar(async () => { await borrarLibro(borrar.id); await recargar() })}>Eliminar libro</button></form>
       </dialog>
     </main>

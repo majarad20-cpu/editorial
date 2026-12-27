@@ -65,8 +65,8 @@ describe('revisión', () => {
   })
 })
 describe('respaldo y Word', () => {
-  it('recupera como copia nueva', () => {
-    const l = libroEjemplo(), [r] = leerRespaldo(crearRespaldo([l]))
+  it('recupera como copia nueva', async () => {
+    const l = libroEjemplo(), [r] = leerRespaldo(await (await crearRespaldo([l])).text())
     expect(r.id).not.toBe(l.id)
     expect(r.capitulos.map((c) => c.html)).toEqual(l.capitulos.map((c) => c.html))
     expect(() => leerRespaldo('{}')).toThrow()
