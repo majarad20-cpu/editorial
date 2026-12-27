@@ -1,0 +1,94 @@
+import JSZip from 'jszip'
+import { describe, expect, it } from 'vitest'
+import { leerAsiento, totales } from '../src/asiento'
+import { compilar, contarPalabras } from '../src/compilar'
+import { crearRespaldo, leerRespaldo, nombreArchivo } from '../src/datos'
+import { libroEjemplo } from '../src/ejemplo'
+import { crearEpub } from '../src/epub'
+import { armarInterior } from '../src/imprimir'
+import { isbnValido, modulosEan13 } from '../src/isbn'
+import { crearLibro } from '../src/plantillas'
+import { liquidar } from '../src/regalias'
+import { revisar } from '../src/revision'
+import { convertirNotas, dividirEnCapitulos } from '../src/word'
+
+describe('ISBN', () => {
+  it('valida el dígito de control', () => {
+    expect(isbnValido('978-3-16-148410-0')).toBe(true)
+    expect(isbnValido('978-3-16-148410-1')).toBe(false)
+    expect(isbnValido('123')).toBe(false)
+  })
+  it('codifica el EAN-13 de referencia', () => {
+    // Generado con python-barcode, una implementación independiente
+    expect(modulosEan13('4003994155486')).toBe('10100011010100111011110100010110010111001110101010110011010011101001110101110010010001010000101')
+    expect(modulosEan13('9783161484100')).toHaveLength(95)
+  })
+})
+describe('contabilidad y regalías', () => {
+  it('detecta asientos descuadrados', () => {
+    expect(totales(leerAsiento('{"filas":[{"debe":119,"haber":0},{"debe":0,"haber":119}]}')).cuadra).toBe(true)
+    expect(totales(leerAsiento('{"filas":[{"debe":119,"haber":0},{"debe":0,"haber":100}]}')).cuadra).toBe(false)
+    expect(totales(leerAsiento('no es json')).cuadra).toBe(false)
+  })
+  it('descuenta el anticipo sin saldo negativo', () => {
+    const c = { externo: true, contacto: '', notas: '', porcentaje: 10, anticipo: 100000, ventas: [{ id: 'a', periodo: '', unidades: 50, base: 12000 }] }
+    expect(liquidar(c)).toEqual({ unidades: 50, devengado: 60000, porPagar: 0, anticipoPendiente: 40000 })
+    c.ventas.push({ id: 'b', periodo: '', unidades: 100, base: 12000 })
+    expect(liquidar(c)).toMatchObject({ devengado: 180000, porPagar: 80000, anticipoPendiente: 0 })
+  })
+})
+describe('compilar', () => {
+  it('numera ejercicios y junta las soluciones al final', () => {
+    const s = compilar(libroEjemplo())
+    expect(s.map((x) => x.titulo)).toEqual(['Presentación', 'La partida doble', 'Una venta con IVA', 'Glosario', 'Solucionario'])
+    expect(s[2].cuerpo.textContent).toContain('Ejercicio 2.1')
+    expect(s[2].cuerpo.textContent).not.toContain('$297.500')
+    expect(s[4].cuerpo.textContent).toMatch(/Ejercicio 1\.1.*Ejercicio 2\.1.*\$297\.500/s)
+  })
+  it('elimina código peligroso de textos importados', () => {
+    const l = crearLibro('literatura')
+    l.capitulos = [{ id: 'x', zona: 'cuerpo', titulo: '<b>T', html: '<p onclick="a()">Hola<script>mal()</script><img src=x onerror=mal()></p>' }]
+    const div = document.createElement('div')
+    div.append(armarInterior(l))
+    expect(div.innerHTML).not.toMatch(/onclick|onerror|<script/)
+    expect(div.querySelector('.apertura h1')!.textContent).toBe('<b>T')
+  })
+  it('cuenta palabras sin pegar párrafos', () => expect(contarPalabras('<p>uno dos</p><p>tres</p>')).toBe(3))
+})
+describe('revisión', () => {
+  it('el libro de ejemplo no tiene problemas graves', () => expect(revisar(libroEjemplo()).filter((a) => a.grave)).toEqual([]))
+  it('señala lo que falta', () => {
+    const l = crearLibro('tecnico', { isbn: '978-0' })
+    l.capitulos = [{ id: 'a', zona: 'cuerpo', titulo: 'Uno', html: `<div data-asiento='{"filas":[{"debe":5,"haber":0}]}'></div><div data-recuadro="ejercicio"><p>x</p></div>` }]
+    const t = revisar(l).map((a) => a.texto).join(' ')
+    expect(t).toMatch(/no cuadra/); expect(t).toMatch(/1 ejercicio sin/); expect(t).toMatch(/ISBN no es válido/)
+  })
+})
+describe('respaldo y Word', () => {
+  it('recupera como copia nueva', () => {
+    const l = libroEjemplo(), [r] = leerRespaldo(crearRespaldo([l]))
+    expect(r.id).not.toBe(l.id)
+    expect(r.capitulos.map((c) => c.html)).toEqual(l.capitulos.map((c) => c.html))
+    expect(() => leerRespaldo('{}')).toThrow()
+  })
+  it('divide por Título 1 y convierte notas al pie', () => {
+    const h = convertirNotas('<h1>A</h1><p>Hola<sup><a href="#footnote-1" id="footnote-ref-1">[1]</a></sup></p><h1>B</h1><p>Fin</p><ol><li id="footnote-1"><p>La nota <a href="#footnote-ref-1">↑</a></p></li></ol>')
+    const c = dividirEnCapitulos(h)
+    expect(c.map((x) => x.titulo)).toEqual(['A', 'B'])
+    expect(c[0].html).toContain('data-nota="La nota"')
+    expect(c[1].html).toBe('<p>Fin</p>')
+  })
+  it('nombra archivos sin tildes', () => expect(nombreArchivo('¿Qué año, señor?')).toBe('que-ano-senor'))
+})
+describe('EPUB', () => {
+  it('produce XHTML bien formado y mimetype primero', async () => {
+    const l = libroEjemplo()
+    l.titulo = 'Pérdidas & ganancias <2>'
+    const zip = await JSZip.loadAsync(await crearEpub(l))
+    expect(Object.keys(zip.files)[0]).toBe('mimetype')
+    for (const n of Object.keys(zip.files).filter((n) => /\.(xhtml|opf|xml)$/.test(n))) {
+      const d = new DOMParser().parseFromString(await zip.file(n)!.async('string'), 'application/xml')
+      expect(d.querySelector('parsererror'), n).toBeNull()
+    }
+  })
+})

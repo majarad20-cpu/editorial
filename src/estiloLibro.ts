@@ -1,0 +1,98 @@
+import { FORMATOS, type Diseno } from './tipos'
+
+const respaldo = (f: string) => (f === 'EB Garamond' || f === 'Literata' ? `"${f}", Georgia, serif` : `"${f}", Arial, sans-serif`)
+const color = (c: string) => (/^#[0-9a-f]{6}$/i.test(c) ? c : '#1b1b1b')
+
+/** Estilos del contenido, comunes al PDF y al EPUB. */
+export function estiloContenido(d: Diseno): string {
+  const ac = color(d.acento)
+  return `
+p { margin: 0; ${d.parrafo === 'sangria' ? 'text-indent: 1.4em;' : 'margin-bottom: .65em;'} orphans: 2; widows: 2; }
+h1 + p, h2 + p, h3 + p, hr + p, .rotulo + p, .cuerpo > p:first-child, td p, th p, li p, blockquote p:first-child { text-indent: 0; }
+h1, h2, h3 { font-family: ${respaldo(d.fuenteTitulos)}; line-height: 1.15; font-weight: 700; hyphens: none; text-align: left; break-after: avoid; }
+h2 { font-size: 1.35em; margin: 1.5em 0 .5em; }
+h3 { font-size: 1.1em; margin: 1.2em 0 .35em; }
+ul, ol { margin: .4em 0 .9em; padding-left: 1.6em; }
+li p { margin-bottom: .2em; }
+blockquote { margin: 1em 1.8em; font-size: .95em; }
+hr { border: 0; margin: 1.3em 0; text-align: center; height: 1em; }
+hr::after { content: "*  *  *"; letter-spacing: .3em; }
+img { display: block; max-width: 100%; height: auto; margin: 1em auto; }
+a { color: inherit; }
+table { width: 100%; border-collapse: collapse; margin: 1em 0; font-size: .92em; line-height: 1.3; }
+th, td { border-bottom: .5pt solid #9aa3aa; padding: .4em .5em; text-align: left; vertical-align: top; hyphens: none; }
+th { border-bottom: 1.2pt solid ${ac}; font-weight: 700; }
+td p, th p { margin: 0; }
+.num { text-align: right; font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; width: 20%; }
+.asiento { margin: 0; }
+.asiento-numerado { margin: 1em 0; break-inside: avoid; }
+.rotulo-asiento { font-family: ${respaldo(d.fuenteTitulos)}; font-weight: 700; font-size: .85em; color: ${ac}; margin: 0; text-indent: 0; }
+.al-haber { padding-left: 2.2em; }
+.sumas td { font-weight: 700; border-top: .8pt solid #1b1b1b; border-bottom: 2.5pt double #1b1b1b; }
+.glosa { font-size: .88em; font-style: italic; margin: .4em 0 0; text-indent: 0; }
+.recuadro { margin: 1.1em 0; padding: .8em 1em .5em; background: #f1f4f5; break-inside: avoid; }
+.recuadro p:last-child { margin-bottom: .3em; }
+.recuadro .rotulo { font-family: ${respaldo(d.fuenteTitulos)}; font-weight: 700; color: ${ac}; margin: 0 0 .3em; text-indent: 0; break-after: avoid; }
+.recuadro.importante { background: ${ac}; color: #fff; }
+.recuadro.importante .rotulo { color: #fff; }
+.recuadro.ejercicio, .recuadro.solucion { background: none; border: .8pt solid ${ac}; }
+.recuadro.base-legal { font-size: .93em; }
+.respuesta { margin-bottom: 1em; }
+.numero-cap { display: block; font-family: ${respaldo(d.fuenteTitulos)}; color: ${ac}; font-weight: 700; font-size: 1.15em; margin-bottom: .4em; text-indent: 0; }
+`
+}
+
+export function estiloEpub(d: Diseno): string {
+  return `body { font-family: ${/Sans|Archivo/.test(d.fuente) ? 'sans-serif' : 'serif'}; line-height: ${d.interlinea}; }
+h1 { font-size: 1.8em; margin: 1.5em 0 1em; }
+.portadilla { text-align: center; margin-top: 25%; }
+.legal p { font-size: .85em; margin-bottom: .8em; text-indent: 0; }
+aside { font-size: .88em; border-top: 1px solid #999; margin-top: 1em; padding-top: .5em; }
+nav ol { list-style: none; padding-left: 0; } nav li { margin-bottom: .5em; }
+${estiloContenido(d)}`
+}
+
+/** Estilos de la página impresa: tamaño, márgenes en espejo, cabeceras, folios, índice y notas. */
+export function estiloImpreso(d: Diseno): string {
+  const f = FORMATOS[d.formato] ?? FORMATOS['170x240']
+  const m = d.margenes
+  const cab = `font-family: ${respaldo(d.fuenteTitulos)}; font-size: ${d.cuerpo * 0.76}pt; color: #444;`
+  return `
+@page { size: ${f.ancho}mm ${f.alto}mm; margin: ${m.sup}mm ${m.ext}mm ${m.inf}mm ${m.int}mm;
+  @footnote { border-top: .5pt solid #777; padding-top: 4pt; margin-top: 8pt; } }
+@page :left { margin-left: ${m.ext}mm; margin-right: ${m.int}mm;
+  @top-left { content: string(libro); ${cab} } @bottom-left { content: counter(page); ${cab} } }
+@page :right { margin-left: ${m.int}mm; margin-right: ${m.ext}mm;
+  @top-right { content: string(capitulo); ${cab} } @bottom-right { content: counter(page); ${cab} } }
+html { font-family: ${respaldo(d.fuente)}; font-size: ${d.cuerpo}pt; line-height: ${d.interlinea}; color: #111; }
+.para-cabecera { string-set: libro content(text); position: absolute; visibility: hidden; height: 0; overflow: hidden; }
+section { break-before: page; }
+section.titular, section.primera { break-before: right; }
+/* Paged.js justifica la última línea de todo lo que se corta entre páginas, y las cajas se lo heredan a su contenido. */
+[data-align-last-split-element]:not(p) { text-align-last: auto !important; }
+section.cuerpo-libro { text-align: justify; hyphens: auto; }
+${d.aperturaDerecha ? 'section.cap-cuerpo { break-before: right; }' : ''}
+.apertura { padding-top: 14%; margin-bottom: 2.2em; }
+.apertura h1 { string-set: capitulo content(text); font-size: 2.1em; margin: 0; }
+.falsa { padding-top: 38%; text-align: center; font-size: 1.3em; }
+.titular { text-align: center; }
+.titular .autor { padding-top: 18%; font-size: 1.2em; text-indent: 0; }
+.titular .titulo { font-family: ${respaldo(d.fuenteTitulos)}; font-weight: 700; font-size: 2.5em; line-height: 1.1; text-wrap: balance; margin: 1.4em 0 .4em; text-indent: 0; }
+.titular .subtitulo { font-size: 1.25em; line-height: 1.3; text-indent: 0; }
+.titular .sello { margin-top: 5em; text-indent: 0; }
+.legal { padding-top: 60%; font-size: .8em; }
+.legal p { margin-bottom: .7em; text-indent: 0; text-align: left; }
+.indice h1 { font-size: 1.8em; margin: 0 0 1.4em; }
+.indice ol { list-style: none; margin: 0; padding: 0; }
+.indice li { margin-bottom: .55em; }
+.indice a { display: flex; text-decoration: none; gap: .6em; }
+.indice a .n { min-width: 1.4em; font-weight: 700; }
+.indice a .t { flex: 1; }
+.indice a::after { content: target-counter(attr(href), page); font-variant-numeric: tabular-nums; }
+.nota-pie { float: footnote; font-size: .8em; line-height: 1.3; text-align: left; text-indent: 0; }
+.nota-pie::footnote-call { content: counter(footnote); font-size: .68em; vertical-align: super; line-height: 0; }
+.nota-pie::footnote-marker { content: counter(footnote-marker) ". "; }
+${d.capitular ? `.con-capitular::first-letter { float: left; font-size: 3.35em; line-height: .78; padding: .06em .07em 0 0; }` : ''}
+${estiloContenido(d)}
+`
+}

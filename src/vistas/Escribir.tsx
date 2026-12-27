@@ -1,0 +1,59 @@
+import { useMemo, useState } from 'react'
+import type { PropsVista } from '../App'
+import { contarPalabras } from '../compilar'
+import { Editor } from '../editor/Editor'
+import { nuevoId, type Capitulo, type Zona } from '../tipos'
+
+const ZONAS: Record<Zona, string> = { preliminar: 'Antes del texto', cuerpo: 'Capítulos', final: 'Después del texto' }
+
+export function Escribir({ libro, cambiar, avisar }: PropsVista) {
+  const [sel, setSel] = useState(() => sessionStorage.getItem(`cap-${libro.id}`) ?? '')
+  const cap = libro.capitulos.find((c) => c.id === sel) ?? libro.capitulos.find((c) => c.zona === 'cuerpo') ?? libro.capitulos[0]
+  const [borrando, setBorrando] = useState('')
+  const elegir = (id: string) => { setSel(id); setBorrando(''); sessionStorage.setItem(`cap-${libro.id}`, id) }
+  const poner = (id: string, d: Partial<Capitulo>) => cambiar((l) => ({ ...l, capitulos: l.capitulos.map((c) => (c.id === id ? { ...c, ...d } : c)) }))
+  const agregar = (zona: Zona) => { const c = { id: nuevoId(), zona, titulo: '', html: '' }; cambiar((l) => ({ ...l, capitulos: [...l.capitulos, c] })); elegir(c.id) }
+  const mover = (id: string, paso: number) => cambiar((l) => {
+    const cs = [...l.capitulos], i = cs.findIndex((c) => c.id === id)
+    let j = i + paso
+    while (cs[j] && cs[j].zona !== cs[i].zona) j += paso
+    if (!cs[j]) return l
+    ;[cs[i], cs[j]] = [cs[j], cs[i]]
+    return { ...l, capitulos: cs }
+  })
+  const palabras = useMemo(() => new Map(libro.capitulos.map((c) => [c.id, contarPalabras(c.html)])), [libro.capitulos])
+  const total = [...palabras.values()].reduce((a, b) => a + b, 0)
+  const n = (x: number) => `${x.toLocaleString('es-CL')} ${x === 1 ? 'palabra' : 'palabras'}`
+  const deZona = (z: Zona) => libro.capitulos.filter((c) => c.zona === z)
+
+  return (
+    <div className="escribir">
+      <aside aria-label="Contenido del libro">
+        {(Object.keys(ZONAS) as Zona[]).map((z) => (
+          <section key={z}>
+            <h2>{ZONAS[z]}</h2>
+            <ol>{deZona(z).map((c, i) => <li key={c.id}><button aria-current={c.id === cap?.id ? 'true' : undefined} onClick={() => elegir(c.id)}>{z === 'cuerpo' && <span>{i + 1}</span>}{c.titulo || 'Sin título'}</button></li>)}</ol>
+            <button className="b-texto" onClick={() => agregar(z)}>{z === 'cuerpo' ? 'Agregar capítulo' : 'Agregar sección'}</button>
+          </section>
+        ))}
+        <p className="total">{n(total)} en el libro</p>
+      </aside>
+      {cap ? (
+        <main className="hoja">
+          <div className="hoja-cabeza">
+            <input className="titulo-cap" aria-label="Título del capítulo" placeholder="Título del capítulo" value={cap.titulo} onChange={(e) => poner(cap.id, { titulo: e.target.value })} />
+            <div className="acciones">
+              <span>{n(palabras.get(cap.id) ?? 0)}</span>
+              <button className="b-texto" disabled={deZona(cap.zona)[0].id === cap.id} onClick={() => mover(cap.id, -1)}>Subir</button>
+              <button className="b-texto" disabled={deZona(cap.zona).at(-1)!.id === cap.id} onClick={() => mover(cap.id, 1)}>Bajar</button>
+              {borrando === cap.id
+                ? <button className="b peligro" onBlur={() => setBorrando('')} autoFocus onClick={() => { cambiar((l) => ({ ...l, capitulos: l.capitulos.filter((c) => c.id !== cap.id) })); setBorrando('') }}>Confirmar: eliminar</button>
+                : <button className="b-texto" onClick={() => setBorrando(cap.id)}>Eliminar</button>}
+            </div>
+          </div>
+          <Editor key={cap.id} capitulo={cap} tipo={libro.tipo} alCambiar={(html) => poner(cap.id, { html })} alFallar={avisar} />
+        </main>
+      ) : <p className="cargando">Agrega un capítulo para empezar a escribir.</p>}
+    </div>
+  )
+}

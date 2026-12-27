@@ -1,0 +1,90 @@
+import { useEffect, useRef, useState } from 'react'
+import { irA } from '../App'
+import { borrarLibro, crearRespaldo, descargar, guardarLibro, leerRespaldo, nombreArchivo, todosLosLibros } from '../datos'
+import { libroEjemplo } from '../ejemplo'
+import { crearLibro, PLANTILLAS } from '../plantillas'
+import type { Libro, TipoLibro } from '../tipos'
+import { importarWord } from '../word'
+import { Tapa } from './comunes'
+
+export function Biblioteca({ avisar }: { avisar: (m: string) => void }) {
+  const [libros, setLibros] = useState<Libro[] | null>(null)
+  const [borrar, setBorrar] = useState<Libro | null>(null)
+  const [manuscrito, setManuscrito] = useState<Pick<Libro, 'titulo' | 'capitulos'> | null>(null)
+  const nuevo = useRef<HTMLDialogElement>(null), confirma = useRef<HTMLDialogElement>(null)
+  const word = useRef<HTMLInputElement>(null), respaldo = useRef<HTMLInputElement>(null)
+  const recargar = () => todosLosLibros().then(setLibros, () => { setLibros([]); avisar('Este navegador no permite guardar libros. Prueba fuera del modo privado.') })
+  useEffect(() => { recargar() }, [])
+
+  const intentar = async (f: () => Promise<unknown>) => { try { await f() } catch (e) { avisar((e as Error).message) } }
+  const crear = (l: Libro) => intentar(async () => { await guardarLibro(l); irA(l.id) })
+  const traerWord = (f: File) => intentar(async () => {
+    setManuscrito({ titulo: f.name.replace(/\.docx$/i, ''), capitulos: await importarWord(f) })
+    nuevo.current?.showModal()
+  })
+  const traerRespaldo = (f: File) => intentar(async () => {
+    let lista: Libro[]
+    try { lista = leerRespaldo(await f.text()) } catch (e) { throw new Error(e instanceof SyntaxError ? 'Ese archivo no es un respaldo de la app.' : (e as Error).message) }
+    for (const l of lista) await guardarLibro(l)
+    await recargar()
+    avisar(lista.length === 1 ? 'Se recuperó 1 libro.' : `Se recuperaron ${lista.length} libros.`)
+  })
+
+  return (
+    <main className="biblioteca">
+      <header>
+        <h1>Editorial</h1>
+        <div className="acciones">
+          <button className="b" onClick={() => word.current?.click()}>Importar Word</button>
+          <button className="b primario" onClick={() => nuevo.current?.showModal()}>Nuevo libro</button>
+        </div>
+      </header>
+      {libros?.length === 0 && (
+        <section className="vacia">
+          <h2>Tu primer libro empieza aquí</h2>
+          <p>Crea uno desde una plantilla, trae un manuscrito en Word o abre el libro de ejemplo para ver qué se puede hacer.</p>
+          <div className="acciones"><button className="b primario" onClick={() => nuevo.current?.showModal()}>Nuevo libro</button><button className="b" onClick={() => crear(libroEjemplo())}>Abrir libro de ejemplo</button></div>
+        </section>
+      )}
+      {!!libros?.length && (
+        <ul className="estante">
+          {libros.map((l) => (
+            <li key={l.id}>
+              <a href={`#/${l.id}/escribir`}><Tapa libro={l} ancho={190} /><strong>{l.titulo}</strong></a>
+              <p>{l.autor || 'Sin autor'}<br />{l.estado}</p>
+              <div className="acciones">
+                <button className="b-texto" onClick={() => descargar(new Blob([crearRespaldo([l])], { type: 'application/json' }), `${nombreArchivo(l.titulo)}.respaldo.json`)}>Respaldar</button>
+                <button className="b-texto" onClick={() => { setBorrar(l); confirma.current?.showModal() }}>Eliminar</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <footer>
+        <p>Los libros se guardan solo en este navegador. Descarga un respaldo de vez en cuando, sobre todo antes de borrar los datos del navegador o cambiar de equipo.</p>
+        <div className="acciones">
+          {!!libros?.length && <button className="b" onClick={() => descargar(new Blob([crearRespaldo(libros)], { type: 'application/json' }), `editorial-${new Date().toISOString().slice(0, 10)}.respaldo.json`)}>Respaldar todo</button>}
+          <button className="b" onClick={() => respaldo.current?.click()}>Recuperar respaldo</button>
+          {!!libros?.length && <button className="b" onClick={() => crear(libroEjemplo())}>Abrir libro de ejemplo</button>}
+        </div>
+      </footer>
+      <input ref={word} type="file" hidden accept=".docx" onChange={(e) => { const f = e.target.files?.[0]; if (f) traerWord(f); e.target.value = '' }} />
+      <input ref={respaldo} type="file" hidden accept=".json,application/json" onChange={(e) => { const f = e.target.files?.[0]; if (f) traerRespaldo(f); e.target.value = '' }} />
+
+      <dialog ref={nuevo} aria-labelledby="t-nuevo" onClose={() => setManuscrito(null)}>
+        <h2 id="t-nuevo">{manuscrito ? '¿Qué tipo de libro es el manuscrito?' : '¿Qué vas a publicar?'}</h2>
+        {manuscrito && <p>«{manuscrito.titulo}» trae {manuscrito.capitulos.length} {manuscrito.capitulos.length === 1 ? 'capítulo' : 'capítulos'}.</p>}
+        <div className="plantillas">
+          {(Object.keys(PLANTILLAS) as TipoLibro[]).map((t) => <button key={t} onClick={() => { nuevo.current?.close(); crear(crearLibro(t, manuscrito ? { ...manuscrito, estado: 'Recibido' } : {})) }}><strong>{PLANTILLAS[t].nombre}</strong><span>{PLANTILLAS[t].detalle}</span></button>)}
+        </div>
+        <p>Si es la obra de otro autor, elige el tipo que corresponda y después completa sus datos y regalías en la pestaña Autor.</p>
+        <form method="dialog"><button className="b">Cancelar</button></form>
+      </dialog>
+      <dialog ref={confirma} aria-labelledby="t-borrar">
+        <h2 id="t-borrar">¿Eliminar «{borrar?.titulo}»?</h2>
+        <p>Se borra de este navegador y no se puede deshacer. Si tienes dudas, descarga antes un respaldo.</p>
+        <form method="dialog" className="acciones"><button className="b">Cancelar</button><button className="b peligro" onClick={() => borrar && intentar(async () => { await borrarLibro(borrar.id); await recargar() })}>Eliminar libro</button></form>
+      </dialog>
+    </main>
+  )
+}
